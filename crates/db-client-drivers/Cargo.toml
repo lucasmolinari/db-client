@@ -1,0 +1,8 @@
+[package]
+name = "db-client-drivers"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+db-client-core = { path = "../db-client-core" }

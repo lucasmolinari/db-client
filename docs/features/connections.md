@@ -1,0 +1,19 @@
+# Connections
+
+A connection combines a saved DBMS configuration with its application context. The first usable milestone supports creating, editing, deleting, testing, and opening saved connections.
+
+The application persists non-secret connection fields in local app data. It stores passwords through the operating system credential service. Linux is the first supported platform, but connection and credential boundaries must remain portable to macOS and Windows.
+
+Only one connection tab may be open for a saved connection. An unexpected database disconnect preserves the connection's item state, displays the disconnected state, and requires an explicit reconnect.
+
+## PostgreSQL
+
+The first milestone supports host, port, database, user, and password over plain TCP. TLS, SSH tunnels, and provider-specific integrations are outside that milestone.
+
+A connection may own several physical sessions. In particular, every query editor owns a dedicated session so that its transactions, temporary tables, and session settings cannot leak into another editor or table browsing.
+
+## Planned code
+
+- `crates/db-client-app/src/connections/`
+- `crates/db-client-core/src/connections/`
+- `crates/db-client-drivers/src/postgresql/`

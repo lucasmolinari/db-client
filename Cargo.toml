@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "crates/db-client-app",
+    "crates/db-client-core",
+    "crates/db-client-drivers",
+]
+default-members = ["crates/db-client-app"]
+resolver = "3"

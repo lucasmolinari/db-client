@@ -7,3 +7,4 @@ publish = false
 [dependencies]
 db-client-core = { path = "../db-client-core" }
 db-client-drivers = { path = "../db-client-drivers" }
+eframe = {version = "0.36", features = ["persistence"] }

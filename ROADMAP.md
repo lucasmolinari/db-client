@@ -14,9 +14,9 @@ This file tracks implementation status. Feature documents describe intended beha
 - Complete: create the three-crate Cargo workspace without adding feature behavior.
 - Complete: define crate responsibilities and dependency rules in each crate README.
 - Complete: approve the minimal foundation dependency set.
-- Next: centralize the `DB Client` display name.
+- Next: establish SQLite-backed local application persistence.
+- Centralize the `DB Client` display name.
 - Establish the headless core command and state boundary.
-- Establish the DBMS integration boundary with a PostgreSQL implementation slot and development-only mock mode.
 
 ## First usable milestone — planned
 

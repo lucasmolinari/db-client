@@ -2,7 +2,7 @@
 
 A connection combines a saved DBMS configuration with its application context. The first usable milestone supports creating, editing, deleting, testing, and opening saved connections.
 
-The application persists non-secret connection fields in local app data. It stores passwords through the operating system credential service. Linux is the first supported platform, but connection and credential boundaries must remain portable to macOS and Windows.
+The application persists non-secret connection fields in its local SQLite database. It stores passwords through the operating system credential service. Linux is the first supported platform, but connection and credential boundaries must remain portable to macOS and Windows.
 
 Only one connection tab may be open for a saved connection. An unexpected database disconnect preserves the connection's item state, displays the disconnected state, and requires an explicit reconnect.
 
@@ -15,5 +15,6 @@ A connection may own several physical sessions. In particular, every query edito
 ## Planned code
 
 - `crates/db-client-app/src/connections/`
+- `crates/db-client-app/src/persistence/`
 - `crates/db-client-core/src/connections/`
 - `crates/db-client-drivers/src/postgresql/`

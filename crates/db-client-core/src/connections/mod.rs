@@ -1,4 +1,15 @@
 pub struct Connection {
+    pub id: i64,
     pub name: String,
     pub color: String, // hex
+    pub host: String,
+    pub port: u16,
+    pub database: String,
+    pub username: String,
+}
+
+pub trait ConnectionRepository {
+    type Error;
+
+    fn list(&self) -> Result<Vec<Connection>, Self::Error>;
 }

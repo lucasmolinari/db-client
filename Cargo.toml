@@ -3,6 +3,7 @@ members = [
     "crates/db-client-app",
     "crates/db-client-core",
     "crates/db-client-drivers",
+    "crates/db-client-store",
 ]
 default-members = ["crates/db-client-app"]
 resolver = "3"

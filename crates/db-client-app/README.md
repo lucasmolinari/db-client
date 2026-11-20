@@ -8,8 +8,8 @@ The native frontend and executable.
 - User input and interaction state.
 - The shared workspace, connection chooser, theme, and widgets.
 - DBMS-specific feature views.
-- Local UI persistence and development-only mock mode.
+- Calls `db-client-store` for local SQLite persistence and credentials.
 
 ## Dependencies
 
-This crate may depend on `db-client-core`, `db-client-drivers`, and approved UI or persistence libraries. It must not depend directly on external DBMS driver libraries or expose driver types to feature views.
+This crate may depend on `db-client-core`, `db-client-store`, `db-client-drivers`, and approved UI libraries. It must not expose storage types to feature views or depend directly on external DBMS driver libraries.

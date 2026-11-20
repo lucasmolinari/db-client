@@ -1,0 +1,13 @@
+[package]
+name = "db-client-store"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+db-client-core = { path = "../db-client-core" }
+keyring = "4"
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+directories = "6"

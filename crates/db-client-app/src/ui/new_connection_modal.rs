@@ -1,0 +1,41 @@
+use eframe::egui::{self, Id, Modal, TextEdit};
+
+use crate::{
+    command::{Command, Commands},
+    state::ConnectionForm,
+};
+
+pub(crate) fn show(ctx: &egui::Context, form: &mut ConnectionForm, commands: &Commands) {
+    let response = Modal::new(Id::new("new_connection")).show(ctx, |ui| {
+        ui.heading("New connection");
+
+        ui.horizontal(|ui| {
+            ui.label("Name");
+            ui.text_edit_singleline(&mut form.name);
+            ui.label("Database");
+            ui.text_edit_singleline(&mut form.database);
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Host");
+            ui.text_edit_singleline(&mut form.host);
+            ui.label("Port");
+            ui.text_edit_singleline(&mut form.port);
+        });
+
+        ui.horizontal(|ui| {
+            ui.label("Username");
+            ui.text_edit_singleline(&mut form.username);
+            ui.label("Password");
+            ui.add(TextEdit::singleline(&mut form.password).password(true));
+        });
+
+        if ui.button("Save").clicked() {
+            commands.send(Command::SaveConnection(form.clone()));
+        }
+    });
+
+    if response.should_close() {
+        commands.send(Command::CloseModal);
+    }
+}

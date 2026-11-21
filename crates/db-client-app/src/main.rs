@@ -1,6 +1,7 @@
 mod app;
 mod command;
 mod state;
+mod ui;
 
 use app::App;
 

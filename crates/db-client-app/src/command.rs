@@ -1,0 +1,25 @@
+use std::sync::mpsc::{channel, Receiver, Sender};
+
+use crate::state::{AppModal, ConnectionForm};
+
+pub(crate) enum Command {
+    OpenModal(AppModal),
+    CloseModal,
+    DismissError,
+    RefreshConnections,
+    SaveConnection(ConnectionForm),
+}
+
+#[derive(Clone)]
+pub(crate) struct Commands(Sender<Command>);
+
+impl Commands {
+    pub(crate) fn channel() -> (Self, Receiver<Command>) {
+        let (sender, receiver) = channel();
+        (Self(sender), receiver)
+    }
+
+    pub(crate) fn send(&self, command: Command) {
+        let _ = self.0.send(command);
+    }
+}

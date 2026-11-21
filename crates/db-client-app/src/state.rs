@@ -22,12 +22,7 @@ pub(crate) enum AppModal {
     NewConnection(ConnectionForm),
 }
 
-pub(crate) enum Command {
-    OpenModal(AppModal),
-    CloseModal,
-}
-
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct ConnectionForm {
     pub(crate) name: String,
     pub(crate) color: String,

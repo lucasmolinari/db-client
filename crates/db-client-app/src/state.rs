@@ -1,10 +1,10 @@
 use db_client_core::connections::Connection;
 
-pub struct State {
-    pub sidebar_expanded: bool,
-    pub connections: Vec<Connection>,
-    pub modal: Option<AppModal>,
-    pub error: Option<String>,
+pub(crate) struct State {
+    pub(crate) sidebar_expanded: bool,
+    pub(crate) connections: Vec<Connection>,
+    pub(crate) modal: Option<AppModal>,
+    pub(crate) error: Option<String>,
 }
 
 impl Default for State {
@@ -18,24 +18,24 @@ impl Default for State {
     }
 }
 
-pub enum AppModal {
+pub(crate) enum AppModal {
     NewConnection(ConnectionForm),
 }
 
-pub enum Command {
+pub(crate) enum Command {
     OpenModal(AppModal),
     CloseModal,
 }
 
 #[derive(Debug)]
-pub struct ConnectionForm {
-    pub name: String,
-    pub color: String,
-    pub host: String,
-    pub port: String,
-    pub database: String,
-    pub username: String,
-    pub password: String,
+pub(crate) struct ConnectionForm {
+    pub(crate) name: String,
+    pub(crate) color: String,
+    pub(crate) host: String,
+    pub(crate) port: String,
+    pub(crate) database: String,
+    pub(crate) username: String,
+    pub(crate) password: String,
 }
 
 impl Default for ConnectionForm {

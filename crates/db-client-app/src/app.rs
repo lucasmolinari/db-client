@@ -12,9 +12,6 @@ pub(crate) struct App {
 }
 
 impl App {
-    // TODO: maybe not return an result here. an error would prevent the app from opening.
-    // we should probably defer the repository connection until the app is actually initialize.
-    // this way we can display an error message in the actual app.
     pub(crate) fn new() -> Result<Self, StoreError> {
         let config_repository = SQLiteConnectionRepository::open()?;
         let connections = config_repository.list()?;
@@ -55,9 +52,8 @@ impl App {
                             .on_hover_text("Refresh connections")
                             .clicked()
                         {
-                            // TODO: display the error message in a dialog
                             if let Err(error) = self.refresh_connections() {
-                                eprintln!("Refresh failed: {error}");
+                                self.state.error = Some(error.to_string());
                             }
                         }
                     });
@@ -127,16 +123,37 @@ impl App {
                     username: form.username,
                 };
 
-                // TODO: properly handle error
                 if let Err(error) = self.config_repository.insert(connection, &form.password) {
-                    panic!("{error}");
+                    self.state.error = Some(error.to_string());
                 }
                 if let Err(error) = self.refresh_connections() {
-                    eprintln!("{error}")
+                    self.state.error = Some(error.to_string());
                 }
             }
         } else if response.should_close() {
             self.state.modal = None;
+        }
+    }
+
+    fn render_error_modal(&mut self, ctx: &egui::Context) {
+        let Some(error) = &self.state.error else {
+            return;
+        };
+
+        let mut dismiss = false;
+        let response = Modal::new(egui::Id::new("error_modal")).show(ctx, |ui| {
+            ui.set_width(320.0);
+            ui.heading("Error");
+            ui.add_space(8.0);
+            ui.label(error);
+            ui.add_space(8.0);
+            if ui.button("Close").clicked() {
+                dismiss = true;
+            }
+        });
+
+        if dismiss || response.should_close() {
+            self.state.error = None;
         }
     }
 }
@@ -148,6 +165,10 @@ impl eframe::App for App {
         // TODO: actions will be refactored after. for now we dont check which dialog it is.
         if self.state.modal.is_some() {
             self.render_connection_dialog(ui.ctx())
+        }
+
+        if self.state.error.is_some() {
+            self.render_error_modal(ui.ctx());
         }
 
         egui::CentralPanel::default().show(ui, |ui| ui.heading("workspace"));

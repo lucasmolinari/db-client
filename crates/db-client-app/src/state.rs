@@ -4,6 +4,7 @@ pub struct State {
     pub sidebar_expanded: bool,
     pub connections: Vec<Connection>,
     pub modal: Option<AppModal>,
+    pub error: Option<String>,
 }
 
 impl Default for State {
@@ -12,6 +13,7 @@ impl Default for State {
             sidebar_expanded: true,
             connections: vec![],
             modal: None,
+            error: None,
         }
     }
 }

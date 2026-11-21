@@ -36,7 +36,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
              ORDER BY id"
         )?;
 
-       let connections = stmt.query_map([], |row| {
+        let connections = stmt.query_map([], |row| {
             Ok(Connection {
                 id: row.get(0)?,
                 name: row.get(1)?,
@@ -49,6 +49,29 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         })?;
 
         connections.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    fn insert(&mut self, connection: Connection, password: &str) -> Result<i64, Self::Error> {
+        let tx = self.db.transaction()?;
+        tx.execute(
+            "INSERT INTO connections
+                 (name, host, port, database, username, color)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            rusqlite::params![
+                connection.name,
+                connection.host,
+                connection.port,
+                connection.database,
+                connection.username,
+                connection.color,
+            ],
+        )?;
+
+        let id = tx.last_insert_rowid();
+        keyring::Entry::new("db-client", &format!("connection-{id}"))?.set_password(password)?;
+
+        tx.commit()?;
+        Ok(id)
     }
 }
 

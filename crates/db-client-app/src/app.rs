@@ -1,34 +1,41 @@
+use crate::state;
+use crate::state::{AppModal, State};
 use eframe::egui;
-use egui::{Button, Color32};
+use egui::{Button, Color32, Id, Modal, TextEdit};
 
 use db_client_core::connections::{Connection, ConnectionRepository};
 use db_client_store::{SQLiteConnectionRepository, StoreError};
 
 pub(crate) struct App {
-    sidebar_expanded: bool,
-    connections: Vec<Connection>,
     config_repository: SQLiteConnectionRepository,
+    state: State,
 }
 
 impl App {
+    // TODO: maybe not return an result here. an error would prevent the app from opening.
+    // we should probably defer the repository connection until the app is actually initialize.
+    // this way we can display an error message in the actual app.
     pub(crate) fn new() -> Result<Self, StoreError> {
         let config_repository = SQLiteConnectionRepository::open()?;
         let connections = config_repository.list()?;
+        let state = State {
+            connections,
+            ..State::default()
+        };
 
         Ok(Self {
-            sidebar_expanded: true,
-            connections,
+            state,
             config_repository,
         })
     }
 
     fn refresh_connections(&mut self) -> Result<(), StoreError> {
-        self.connections = self.config_repository.list()?;
+        self.state.connections = self.config_repository.list()?;
         Ok(())
     }
 
     fn render_sidebar(&mut self, ui: &mut egui::Ui) {
-        let mut sidebar_expanded = self.sidebar_expanded;
+        let mut sidebar_expanded = self.state.sidebar_expanded;
 
         egui::Panel::left("sidebar")
             .resizable(true)
@@ -37,32 +44,29 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.heading("Connections");
 
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("+").on_hover_text("New connection").clicked() {
+                            self.state.modal =
+                                Some(AppModal::NewConnection(state::ConnectionForm::default()));
+                        }
 
-                            // TODO: listen for action
-                            ui.button("+").on_hover_text("New connection");
-
-                            if ui
-                                .button("⟳")
-                                .on_hover_text("Refresh connections")
-                                .clicked()
-                            {
-                                // TODO: display the error message in a dialog
-                                if let Err(error) = self.refresh_connections() {
-                                    eprintln!("Refresh failed: {error}");
-                                }
+                        if ui
+                            .button("⟳")
+                            .on_hover_text("Refresh connections")
+                            .clicked()
+                        {
+                            // TODO: display the error message in a dialog
+                            if let Err(error) = self.refresh_connections() {
+                                eprintln!("Refresh failed: {error}");
                             }
-                        },
-                    );
+                        }
+                    });
                 });
 
                 ui.separator();
 
-                for conn in &self.connections {
-                    let color = Color32::from_hex(&conn.color)
-                        .unwrap_or(Color32::GRAY);
+                for conn in &self.state.connections {
+                    let color = Color32::from_hex(&conn.color).unwrap_or(Color32::GRAY);
                     ui.add_sized(
                         [ui.available_width(), 32.0],
                         Button::new(&conn.name).fill(color.gamma_multiply(0.2)),
@@ -72,13 +76,79 @@ impl App {
                 ui.take_available_space();
             });
 
-        self.sidebar_expanded = sidebar_expanded;
+        self.state.sidebar_expanded = sidebar_expanded;
+    }
+
+    fn render_connection_dialog(&mut self, ctx: &egui::Context) {
+        let Some(AppModal::NewConnection(form)) = &mut self.state.modal else {
+            return;
+        };
+
+        let mut save = false;
+        let response = Modal::new(Id::new("new_connection")).show(ctx, |ui| {
+            ui.heading("New connection");
+
+            ui.horizontal(|ui| {
+                ui.label("Name");
+                ui.text_edit_singleline(&mut form.name);
+                ui.label("Database");
+                ui.text_edit_singleline(&mut form.database);
+            });
+
+            ui.horizontal(|ui| {
+                ui.label("Host");
+                ui.text_edit_singleline(&mut form.host);
+                ui.label("Port");
+                ui.text_edit_singleline(&mut form.port);
+            });
+
+            ui.horizontal(|ui| {
+                ui.label("username");
+                ui.text_edit_singleline(&mut form.username);
+                ui.label("password");
+                ui.add(TextEdit::singleline(&mut form.password).password(true));
+            });
+
+            if ui.button("Save").clicked() {
+                save = true;
+            }
+        });
+
+        if save {
+            if let Some(AppModal::NewConnection(form)) = self.state.modal.take() {
+                // TODO: check if all the fields are filled. we should treat empty strings as NULL
+                let connection = Connection {
+                    id: 0,
+                    name: form.name,
+                    color: form.color,
+                    host: form.host,
+                    port: 5432, // TODO: parse port properly
+                    database: form.database,
+                    username: form.username,
+                };
+
+                // TODO: properly handle error
+                if let Err(error) = self.config_repository.insert(connection, &form.password) {
+                    panic!("{error}");
+                }
+                if let Err(error) = self.refresh_connections() {
+                    eprintln!("{error}")
+                }
+            }
+        } else if response.should_close() {
+            self.state.modal = None;
+        }
     }
 }
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.render_sidebar(ui);
+
+        // TODO: actions will be refactored after. for now we dont check which dialog it is.
+        if self.state.modal.is_some() {
+            self.render_connection_dialog(ui.ctx())
+        }
 
         egui::CentralPanel::default().show(ui, |ui| ui.heading("workspace"));
     }

@@ -6,4 +6,6 @@ pub enum StoreError {
     UnsupportedSchemaVersion(i64),
     #[error("IO error: {0}")]
     IoError(#[from] std::io::Error),
+    #[error("Keyring error: {0}")]
+    Keyring(#[from] keyring::Error),
 }

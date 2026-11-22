@@ -5,6 +5,7 @@ pub(crate) struct State {
     pub(crate) connections: Vec<Connection>,
     pub(crate) modal: Option<AppModal>,
     pub(crate) error: Option<String>,
+    pub(crate) warning: Option<String>,
 }
 
 impl Default for State {
@@ -14,6 +15,7 @@ impl Default for State {
             connections: vec![],
             modal: None,
             error: None,
+            warning: None,
         }
     }
 }
@@ -44,5 +46,26 @@ impl Default for ConnectionForm {
             username: String::new(),
             password: String::new(),
         }
+    }
+}
+
+impl ConnectionForm {
+    pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        if self.name.trim().is_empty() {
+            return Err("Name is required");
+        }
+        if self.host.trim().is_empty() {
+            return Err("Host is required");
+        }
+        if self.database.trim().is_empty() {
+            return Err("Database is required");
+        }
+        if self.username.trim().is_empty() {
+            return Err("Username is required");
+        }
+        if self.port.trim().parse::<u16>().is_err() {
+            return Err("Port should be numeric");
+        }
+        Ok(())
     }
 }

@@ -1,11 +1,16 @@
-use eframe::egui::{self, Id, Modal, TextEdit};
+use eframe::egui::{self, Color32, Id, Modal, TextEdit};
 
 use crate::{
     command::{Command, Commands},
     state::ConnectionForm,
 };
 
-pub(crate) fn show(ctx: &egui::Context, form: &mut ConnectionForm, commands: &Commands) {
+pub(crate) fn show(
+    ctx: &egui::Context,
+    form: &mut ConnectionForm,
+    commands: &Commands,
+    warning: Option<String>,
+) {
     let response = Modal::new(Id::new("new_connection")).show(ctx, |ui| {
         ui.heading("New connection");
 
@@ -29,6 +34,10 @@ pub(crate) fn show(ctx: &egui::Context, form: &mut ConnectionForm, commands: &Co
             ui.label("Password");
             ui.add(TextEdit::singleline(&mut form.password).password(true));
         });
+
+        if let Some(w) = warning {
+            ui.colored_label(Color32::LIGHT_RED, w);
+        }
 
         if ui.button("Save").clicked() {
             commands.send(Command::SaveConnection(form.clone()));

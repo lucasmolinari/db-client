@@ -4,7 +4,7 @@ pub struct Connection {
     pub name: String,
     pub color: String, // hex
     pub host: String,
-    pub port: u16,
+    pub port: String,
     pub database: String,
     pub username: String,
 }

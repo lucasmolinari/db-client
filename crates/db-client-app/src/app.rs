@@ -29,11 +29,8 @@ impl App {
             Command::OpenModal(app_modal) => self.state.modal = Some(app_modal),
             Command::CloseModal => self.state.modal = None,
             Command::DismissError => self.state.error = None,
-            Command::RefreshConnections => self.refresh_connections()?,
-            Command::SaveConnection(connection_form) => {
-                self.save_connection(connection_form)?;
-                self.state.modal = None;
-            }
+            Command::RefreshConnections => self.do_refresh_connections()?,
+            Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
         }
         Ok(())
     }
@@ -47,23 +44,31 @@ impl App {
         }
     }
 
-    fn refresh_connections(&mut self) -> Result<(), StoreError> {
+    fn do_refresh_connections(&mut self) -> Result<(), StoreError> {
         self.state.connections = self.config_repository.list()?;
         Ok(())
     }
 
-    fn save_connection(&mut self, form: state::ConnectionForm) -> Result<(), StoreError> {
+    fn do_save_connection(&mut self, form: state::ConnectionForm) -> Result<(), StoreError> {
+        if let Err(error) = form.validate() {
+            self.state.warning = Some(error.into());
+            return Ok(());
+        };
         let connection = Connection {
             id: 0,
-            name: form.name,
-            color: form.color,
-            host: form.host,
-            port: 5432, // TODO: parse properly
-            database: form.database,
-            username: form.username,
+            name: form.name.trim().into(),
+            color: form.color.trim().into(),
+            host: form.host.trim().into(),
+            port: form.port.trim().into(),
+            database: form.database.trim().into(),
+            username: form.username.trim().into(),
         };
+
         self.config_repository.insert(connection, &form.password)?;
-        self.refresh_connections()
+        self.state.warning = None;
+        self.state.modal = None;
+
+        self.do_refresh_connections()
     }
 }
 

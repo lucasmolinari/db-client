@@ -1,10 +1,10 @@
 mod error;
 mod migration;
 
-pub use error::StoreError;
 use directories::ProjectDirs;
+pub use error::StoreError;
 
-use db_client_core::connections::{ConnectionRepository, Connection};
+use db_client_core::connections::{Connection, ConnectionRepository};
 
 pub struct SQLiteConnectionRepository {
     db: rusqlite::Connection,
@@ -12,8 +12,9 @@ pub struct SQLiteConnectionRepository {
 
 impl SQLiteConnectionRepository {
     pub fn open() -> Result<Self, StoreError> {
-        let dirs = ProjectDirs::from("", "", "db-client")
-            .ok_or_else(|| std::io::Error::other("could not determine application data directory"))?;
+        let dirs = ProjectDirs::from("", "", "db-client").ok_or_else(|| {
+            std::io::Error::other("could not determine application data directory")
+        })?;
         let directory = dirs.data_local_dir();
         std::fs::create_dir_all(directory)?;
 
@@ -33,7 +34,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         let mut stmt = self.db.prepare(
             "SELECT id, name, color, host, port, database, username
              FROM connections
-             ORDER BY id"
+             ORDER BY id",
         )?;
 
         let connections = stmt.query_map([], |row| {
@@ -48,7 +49,9 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             })
         })?;
 
-        connections.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+        connections
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(Into::into)
     }
 
     fn insert(&mut self, connection: Connection, password: &str) -> Result<i64, Self::Error> {
@@ -72,6 +75,20 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
         tx.commit()?;
         Ok(id)
+    }
+
+    fn delete(&mut self, id: i64) -> Result<(), Self::Error> {
+        if let Ok(entry) = keyring::Entry::new("db-client", &format!("connection-{id}")) {
+            // at least for now it is fine to not be able to delete the credential from the keyring when deleting a saved connection
+            if let Err(error) = entry.delete_credential() {
+                eprintln!("error when trying to delete credentials from connection: {error}")
+            };
+        };
+        self.db.execute(
+            "DELETE FROM connections WHERE id = ?1",
+            rusqlite::params![id],
+        )?;
+        Ok(())
     }
 }
 

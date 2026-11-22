@@ -15,4 +15,6 @@ pub trait ConnectionRepository {
     fn list(&self) -> Result<Vec<Connection>, Self::Error>;
 
     fn insert(&mut self, connection: Connection, password: &str) -> Result<i64, Self::Error>;
+
+    fn delete(&mut self, id: i64) -> Result<(), Self::Error>;
 }

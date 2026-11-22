@@ -32,10 +32,23 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
             for conn in &state.connections {
                 let color = Color32::from_hex(&conn.color).unwrap_or(Color32::GRAY);
-                ui.add_sized(
-                    [ui.available_width(), 32.0],
-                    Button::new(&conn.name).fill(color.gamma_multiply(0.2)),
-                );
+
+                ui.horizontal(|ui| {
+                    let width = ui.available_width() - 32. - ui.spacing().item_spacing.x;
+
+                    ui.add_sized(
+                        [width, 32.],
+                        Button::new(&conn.name).fill(color.gamma_multiply(0.2)),
+                    );
+
+                    if ui
+                        .add_sized([32., 32.], Button::new("X"))
+                        .on_hover_text("Delete connection")
+                        .clicked()
+                    {
+                        commands.send(Command::DeleteConnection(conn.id));
+                    }
+                });
             }
 
             ui.take_available_space();

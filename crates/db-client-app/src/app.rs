@@ -31,6 +31,7 @@ impl App {
             Command::DismissError => self.state.error = None,
             Command::RefreshConnections => self.do_refresh_connections()?,
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
+            Command::DeleteConnection(id) => self.do_delete_connection(id)?,
         }
         Ok(())
     }
@@ -68,6 +69,11 @@ impl App {
         self.state.warning = None;
         self.state.modal = None;
 
+        self.do_refresh_connections()
+    }
+
+    fn do_delete_connection(&mut self, id: i64) -> Result<(), StoreError> {
+        self.config_repository.delete(id)?;
         self.do_refresh_connections()
     }
 }

@@ -89,7 +89,6 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         password: Option<&str>,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
-        dbg!(&connection, password);
         let updated = tx.execute(
             "UPDATE connections
              SET name = ?1, host = ?2, port = ?3, database = ?4, username = ?5, color = ?6

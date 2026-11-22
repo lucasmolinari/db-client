@@ -10,7 +10,7 @@ impl App {
         let config_repository = SQLiteConnectionRepository::open()?;
         let connections = config_repository.list()?;
         let state = State {
-            connections,
+            connections: ConnectionList::new(connections),
             ..State::default()
         };
 
@@ -56,7 +56,7 @@ impl App {
     }
 
     fn do_refresh_connections(&mut self) -> Result<(), StoreError> {
-        self.state.connections = self.config_repository.list()?;
+        self.state.connections.loaded(self.config_repository.list()?);
         Ok(())
     }
 
@@ -108,7 +108,7 @@ use crate::{
     state::{self, State},
 };
 
-use db_client_core::connections::ConnectionRepository;
+use db_client_core::connections::{ConnectionList, ConnectionRepository};
 use db_client_store::{SQLiteConnectionRepository, StoreError};
 
 use eframe::egui;

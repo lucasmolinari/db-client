@@ -30,7 +30,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
             ui.separator();
 
-            for conn in &state.connections {
+            for conn in state.connections.all() {
                 let color = Color32::from_hex(&conn.color).unwrap_or(Color32::GRAY);
 
                 let response = ui.add_sized(

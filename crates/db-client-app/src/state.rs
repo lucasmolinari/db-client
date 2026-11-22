@@ -1,8 +1,8 @@
-use db_client_core::connections::Connection;
+use db_client_core::connections::{ConnectionList, ConnectionRecord};
 
 pub(crate) struct State {
     pub(crate) sidebar_expanded: bool,
-    pub(crate) connections: Vec<Connection>,
+    pub(crate) connections: ConnectionList,
     pub(crate) modal: Option<AppModal>,
     pub(crate) error: Option<String>,
     pub(crate) warning: Option<String>,
@@ -12,7 +12,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             sidebar_expanded: true,
-            connections: vec![],
+            connections: ConnectionList::new(vec![]),
             modal: None,
             error: None,
             warning: None,
@@ -51,8 +51,8 @@ impl Default for ConnectionForm {
     }
 }
 
-impl From<&Connection> for ConnectionForm {
-    fn from(connection: &Connection) -> Self {
+impl From<&ConnectionRecord> for ConnectionForm {
+    fn from(connection: &ConnectionRecord) -> Self {
         Self {
             id: Some(connection.id),
             name: connection.name.clone(),
@@ -86,8 +86,8 @@ impl ConnectionForm {
         Ok(())
     }
 
-    pub(crate) fn to_connection(&self) -> (Connection, Option<&str>) {
-        let connection = Connection {
+    pub(crate) fn to_connection(&self) -> (ConnectionRecord, Option<&str>) {
+        let connection = ConnectionRecord {
             id: self.id.unwrap_or(0),
             name: self.name.trim().into(),
             color: self.color.trim().into(),

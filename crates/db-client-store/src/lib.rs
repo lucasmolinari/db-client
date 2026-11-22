@@ -4,7 +4,7 @@ mod migration;
 use directories::ProjectDirs;
 pub use error::StoreError;
 
-use db_client_core::connections::{Connection, ConnectionRepository};
+use db_client_core::connections::{ConnectionRecord, ConnectionRepository};
 
 pub struct SQLiteConnectionRepository {
     db: rusqlite::Connection,
@@ -30,7 +30,7 @@ impl SQLiteConnectionRepository {
 impl ConnectionRepository for SQLiteConnectionRepository {
     type Error = StoreError;
 
-    fn list(&self) -> Result<Vec<Connection>, Self::Error> {
+    fn list(&self) -> Result<Vec<ConnectionRecord>, Self::Error> {
         let mut stmt = self.db.prepare(
             "SELECT id, name, color, host, port, database, username
              FROM connections
@@ -38,7 +38,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         )?;
 
         let connections = stmt.query_map([], |row| {
-            Ok(Connection {
+            Ok(ConnectionRecord {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 color: row.get(2)?,
@@ -56,7 +56,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
     fn insert(
         &mut self,
-        connection: Connection,
+        connection: ConnectionRecord,
         password: Option<&str>,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
@@ -85,7 +85,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
     fn update(
         &mut self,
-        connection: Connection,
+        connection: ConnectionRecord,
         password: Option<&str>,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;

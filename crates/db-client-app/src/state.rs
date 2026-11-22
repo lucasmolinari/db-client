@@ -12,7 +12,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             sidebar_expanded: true,
-            connections: ConnectionList::new(vec![]),
+            connections: ConnectionList::default(),
             modal: None,
             error: None,
             warning: None,

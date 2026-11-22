@@ -9,6 +9,7 @@ pub struct ConnectionRecord {
     pub username: String,
 }
 
+#[derive(Default)]
 pub struct ConnectionList {
     connections: Vec<ConnectionRecord>,
 }

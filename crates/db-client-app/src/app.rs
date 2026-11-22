@@ -42,6 +42,7 @@ impl App {
             }
 
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
+            Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
         }
         Ok(())
     }
@@ -56,7 +57,9 @@ impl App {
     }
 
     fn do_refresh_connections(&mut self) -> Result<(), StoreError> {
-        self.state.connections.loaded(self.config_repository.list()?);
+        self.state
+            .connections
+            .loaded(self.config_repository.list()?);
         Ok(())
     }
 

@@ -10,6 +10,7 @@ pub(crate) enum Command {
     SaveConnection(ConnectionForm),
     UpdateConnection(ConnectionForm),
     DeleteConnection(i64),
+    ViewConnection(i64),
 }
 
 #[derive(Clone)]

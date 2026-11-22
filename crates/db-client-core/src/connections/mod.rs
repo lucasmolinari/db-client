@@ -50,4 +50,6 @@ pub trait ConnectionRepository {
     ) -> Result<i64, Self::Error>;
 
     fn delete(&mut self, id: i64) -> Result<(), Self::Error>;
+
+    fn get(&self, id: i64) -> Result<ConnectionRecord, Self::Error>;
 }

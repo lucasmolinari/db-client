@@ -38,6 +38,10 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     Button::new(&conn.name).fill(color.gamma_multiply(0.2)),
                 );
 
+                if response.double_clicked() {
+                    commands.send(Command::ViewConnection(conn.id));
+                }
+
                 response.context_menu(|ui| {
                     ui.set_min_width(180.);
 

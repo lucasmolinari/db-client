@@ -127,6 +127,31 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         )?;
         Ok(())
     }
+
+    fn get(&self, id: i64) -> Result<ConnectionRecord, Self::Error> {
+        self.db
+            .query_row(
+                "SELECT id, name, color, host, port, database, username
+             FROM connections
+             WHERE id = ?1",
+                rusqlite::params![id],
+                |row| {
+                    Ok(ConnectionRecord {
+                        id: row.get(0)?,
+                        name: row.get(1)?,
+                        color: row.get(2)?,
+                        host: row.get(3)?,
+                        port: row.get(4)?,
+                        database: row.get(5)?,
+                        username: row.get(6)?,
+                    })
+                },
+            )
+            .map_err(|error| match error {
+                rusqlite::Error::QueryReturnedNoRows => StoreError::NotFound(id),
+                other => other.into(),
+            })
+    }
 }
 
 fn keyring_entry(connection_id: i64) -> Result<keyring::Entry, keyring::Error> {

@@ -93,8 +93,6 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crate::ui::show(ui, &mut self.state, &self.commands);
-
-        egui::CentralPanel::default().show(ui, |ui| ui.heading("workspace"));
         self.drain_commands(ui.ctx());
     }
 }

@@ -26,8 +26,14 @@ impl App {
 
     fn apply(&mut self, command: Command) -> Result<(), StoreError> {
         match command {
-            Command::OpenModal(app_modal) => self.state.modal = Some(app_modal),
-            Command::CloseModal => self.state.modal = None,
+            Command::OpenModal(app_modal) => {
+                self.state.warning = None;
+                self.state.modal = Some(app_modal);
+            }
+            Command::CloseModal => {
+                self.state.warning = None;
+                self.state.modal = None;
+            }
             Command::DismissError => self.state.error = None,
             Command::RefreshConnections => self.do_refresh_connections()?,
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,

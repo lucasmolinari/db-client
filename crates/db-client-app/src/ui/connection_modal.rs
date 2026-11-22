@@ -11,8 +11,12 @@ pub(crate) fn show(
     commands: &Commands,
     warning: Option<String>,
 ) {
-    let response = Modal::new(Id::new("new_connection")).show(ctx, |ui| {
-        ui.heading("New connection");
+    let title = match form.id {
+        Some(_) => "Edit connection",
+        None => "New connection",
+    };
+    let response = Modal::new(Id::new("connection_modal")).show(ctx, |ui| {
+        ui.heading(title);
 
         ui.horizontal(|ui| {
             ui.label("Name");

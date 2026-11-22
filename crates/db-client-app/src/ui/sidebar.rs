@@ -13,7 +13,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("+").on_hover_text("New connection").clicked() {
-                        commands.send(Command::OpenModal(AppModal::NewConnection(
+                        commands.send(Command::OpenModal(AppModal::Connection(
                             ConnectionForm::default(),
                         )));
                     }
@@ -41,6 +41,12 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                 response.context_menu(|ui| {
                     ui.set_min_width(180.);
 
+                    if ui.button("Edit").clicked() {
+                        commands.send(Command::OpenModal(AppModal::Connection(
+                            ConnectionForm::from(conn),
+                        )));
+                        ui.close();
+                    }
                     if ui.button("Delete").clicked() {
                         commands.send(Command::DeleteConnection(conn.id));
                         ui.close();

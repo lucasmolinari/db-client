@@ -54,7 +54,11 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             .map_err(Into::into)
     }
 
-    fn insert(&mut self, connection: Connection, password: &str) -> Result<i64, Self::Error> {
+    fn insert(
+        &mut self,
+        connection: Connection,
+        password: Option<&str>,
+    ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
         tx.execute(
             "INSERT INTO connections
@@ -71,14 +75,48 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         )?;
 
         let id = tx.last_insert_rowid();
-        keyring::Entry::new("db-client", &format!("connection-{id}"))?.set_password(password)?;
+        if let Some(pswd) = password {
+            keyring_entry(id)?.set_password(&pswd)?;
+        }
 
         tx.commit()?;
         Ok(id)
     }
 
+    fn update(
+        &mut self,
+        connection: Connection,
+        password: Option<&str>,
+    ) -> Result<i64, Self::Error> {
+        let tx = self.db.transaction()?;
+        dbg!(&connection, password);
+        let updated = tx.execute(
+            "UPDATE connections
+             SET name = ?1, host = ?2, port = ?3, database = ?4, username = ?5, color = ?6
+             WHERE id = ?7",
+            rusqlite::params![
+                connection.name,
+                connection.host,
+                connection.port,
+                connection.database,
+                connection.username,
+                connection.color,
+                connection.id,
+            ],
+        )?;
+        if updated == 0 {
+            return Err(rusqlite::Error::QueryReturnedNoRows.into());
+        }
+        if let Some(pswd) = password {
+            keyring_entry(connection.id)?.set_password(&pswd)?;
+        }
+
+        tx.commit()?;
+        Ok(connection.id)
+    }
+
     fn delete(&mut self, id: i64) -> Result<(), Self::Error> {
-        if let Ok(entry) = keyring::Entry::new("db-client", &format!("connection-{id}")) {
+        if let Ok(entry) = keyring_entry(id) {
             // at least for now it is fine to not be able to delete the credential from the keyring when deleting a saved connection
             if let Err(error) = entry.delete_credential() {
                 eprintln!("error when trying to delete credentials from connection: {error}")
@@ -90,6 +128,10 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         )?;
         Ok(())
     }
+}
+
+fn keyring_entry(connection_id: i64) -> Result<keyring::Entry, keyring::Error> {
+    keyring::Entry::new("db-client", &format!("connection-{connection_id}"))
 }
 
 #[cfg(test)]

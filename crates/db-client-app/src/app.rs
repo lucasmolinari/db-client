@@ -31,6 +31,10 @@ impl App {
             Command::DismissError => self.state.error = None,
             Command::RefreshConnections => self.do_refresh_connections()?,
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
+            Command::UpdateConnection(connection_form) => {
+                self.do_update_connection(connection_form)?
+            }
+
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
         }
         Ok(())
@@ -55,17 +59,25 @@ impl App {
             self.state.warning = Some(error.into());
             return Ok(());
         };
-        let connection = Connection {
-            id: 0,
-            name: form.name.trim().into(),
-            color: form.color.trim().into(),
-            host: form.host.trim().into(),
-            port: form.port.trim().into(),
-            database: form.database.trim().into(),
-            username: form.username.trim().into(),
+
+        let (connection, password) = form.to_connection();
+
+        self.config_repository.insert(connection, password)?;
+        self.state.warning = None;
+        self.state.modal = None;
+
+        self.do_refresh_connections()
+    }
+
+    fn do_update_connection(&mut self, form: state::ConnectionForm) -> Result<(), StoreError> {
+        if let Err(error) = form.validate() {
+            self.state.warning = Some(error.into());
+            return Ok(());
         };
 
-        self.config_repository.insert(connection, &form.password)?;
+        let (connection, password) = form.to_connection();
+
+        self.config_repository.update(connection, password)?;
         self.state.warning = None;
         self.state.modal = None;
 
@@ -92,7 +104,7 @@ use crate::{
     state::{self, State},
 };
 
-use db_client_core::connections::{Connection, ConnectionRepository};
+use db_client_core::connections::ConnectionRepository;
 use db_client_store::{SQLiteConnectionRepository, StoreError};
 
 use eframe::egui;

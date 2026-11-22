@@ -8,6 +8,7 @@ pub(crate) enum Command {
     DismissError,
     RefreshConnections,
     SaveConnection(ConnectionForm),
+    UpdateConnection(ConnectionForm),
     DeleteConnection(i64),
 }
 

@@ -21,11 +21,12 @@ impl Default for State {
 }
 
 pub(crate) enum AppModal {
-    NewConnection(ConnectionForm),
+    Connection(ConnectionForm),
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct ConnectionForm {
+    pub(crate) id: Option<i64>, // filled if editing
     pub(crate) name: String,
     pub(crate) color: String,
     pub(crate) host: String,
@@ -38,12 +39,28 @@ pub(crate) struct ConnectionForm {
 impl Default for ConnectionForm {
     fn default() -> Self {
         Self {
+            id: None,
             host: "localhost".into(),
             name: String::new(),
             color: String::new(),
             port: String::new(),
             database: String::new(),
             username: String::new(),
+            password: String::new(),
+        }
+    }
+}
+
+impl From<&Connection> for ConnectionForm {
+    fn from(connection: &Connection) -> Self {
+        Self {
+            id: Some(connection.id),
+            name: connection.name.clone(),
+            color: connection.color.clone(),
+            host: connection.host.clone(),
+            port: connection.port.to_string(),
+            database: connection.database.clone(),
+            username: connection.username.clone(),
             password: String::new(),
         }
     }
@@ -67,5 +84,21 @@ impl ConnectionForm {
             return Err("Port should be numeric");
         }
         Ok(())
+    }
+
+    pub(crate) fn to_connection(&self) -> (Connection, Option<&str>) {
+        let connection = Connection {
+            id: self.id.unwrap_or(0),
+            name: self.name.trim().into(),
+            color: self.color.trim().into(),
+            host: self.host.trim().into(),
+            port: self.port.trim().into(),
+            database: self.database.trim().into(),
+            username: self.username.trim().into(),
+        };
+
+        let password = (!self.password.is_empty()).then_some(self.password.as_str());
+
+        (connection, password)
     }
 }

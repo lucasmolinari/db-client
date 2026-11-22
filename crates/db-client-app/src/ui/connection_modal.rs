@@ -40,7 +40,11 @@ pub(crate) fn show(
         }
 
         if ui.button("Save").clicked() {
-            commands.send(Command::SaveConnection(form.clone()));
+            let command = match form.id {
+                Some(_) => Command::UpdateConnection(form.clone()),
+                None => Command::SaveConnection(form.clone()),
+            };
+            commands.send(command);
         }
     });
 

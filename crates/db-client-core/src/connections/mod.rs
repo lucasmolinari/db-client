@@ -1,4 +1,4 @@
-#[derive(Default)]
+#[derive(Default, Debug)]
 pub struct Connection {
     pub id: i64,
     pub name: String,
@@ -14,7 +14,17 @@ pub trait ConnectionRepository {
 
     fn list(&self) -> Result<Vec<Connection>, Self::Error>;
 
-    fn insert(&mut self, connection: Connection, password: &str) -> Result<i64, Self::Error>;
+    fn insert(
+        &mut self,
+        connection: Connection,
+        password: Option<&str>,
+    ) -> Result<i64, Self::Error>;
+
+    fn update(
+        &mut self,
+        connection: Connection,
+        password: Option<&str>,
+    ) -> Result<i64, Self::Error>;
 
     fn delete(&mut self, id: i64) -> Result<(), Self::Error>;
 }

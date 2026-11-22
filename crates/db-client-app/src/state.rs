@@ -92,7 +92,7 @@ impl ConnectionForm {
             name: self.name.trim().into(),
             color: self.color.trim().into(),
             host: self.host.trim().into(),
-            port: self.port.trim().into(),
+            port: self.port.trim().parse::<u16>().unwrap_or_default(),
             database: self.database.trim().into(),
             username: self.username.trim().into(),
         };

@@ -3,10 +3,11 @@ pub(crate) struct App {
     state: State,
     commands: Commands,
     command_rx: Receiver<Command>,
+    runtime: tokio::runtime::Runtime,
 }
 
 impl App {
-    pub(crate) fn new() -> Result<Self, StoreError> {
+    pub(crate) fn new() -> anyhow::Result<Self> {
         let config_repository = SQLiteConnectionRepository::open()?;
         let connections = config_repository.list()?;
         let state = State {
@@ -15,16 +16,21 @@ impl App {
         };
 
         let (commands, command_rx) = Commands::channel();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()?;
 
         Ok(Self {
             state,
             config_repository,
             commands,
             command_rx,
+            runtime,
         })
     }
 
-    fn apply(&mut self, command: Command) -> Result<(), StoreError> {
+    fn apply(&mut self, command: Command, ctx: &egui::Context) -> anyhow::Result<()> {
         match command {
             Command::OpenModal(app_modal) => {
                 self.state.warning = None;
@@ -43,27 +49,37 @@ impl App {
 
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
+            Command::TestConnection(connection_form) => self.do_test_connection(connection_form)?,
+            Command::TestedConnection(result) => {
+                match result {
+                    Ok(_) => self.state.warning = Some("Connection test succeeded".into()),
+                    Err(err) => {
+                        self.state.warning = Some(format!("Connection test failed: {}", err))
+                    }
+                }
+                ctx.request_repaint();
+            }
         }
         Ok(())
     }
 
     fn drain_commands(&mut self, ctx: &egui::Context) {
         while let Ok(command) = self.command_rx.try_recv() {
-            if let Err(error) = self.apply(command) {
+            if let Err(error) = self.apply(command, ctx) {
                 self.state.error = Some(error.to_string());
             }
             ctx.request_repaint();
         }
     }
 
-    fn do_refresh_connections(&mut self) -> Result<(), StoreError> {
+    fn do_refresh_connections(&mut self) -> anyhow::Result<()> {
         self.state
             .connections
             .loaded(self.config_repository.list()?);
         Ok(())
     }
 
-    fn do_save_connection(&mut self, form: state::ConnectionForm) -> Result<(), StoreError> {
+    fn do_save_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
             self.state.warning = Some(error.into());
             return Ok(());
@@ -78,7 +94,7 @@ impl App {
         self.do_refresh_connections()
     }
 
-    fn do_update_connection(&mut self, form: state::ConnectionForm) -> Result<(), StoreError> {
+    fn do_update_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
             self.state.warning = Some(error.into());
             return Ok(());
@@ -93,9 +109,23 @@ impl App {
         self.do_refresh_connections()
     }
 
-    fn do_delete_connection(&mut self, id: i64) -> Result<(), StoreError> {
+    fn do_delete_connection(&mut self, id: i64) -> anyhow::Result<()> {
         self.config_repository.delete(id)?;
         self.do_refresh_connections()
+    }
+
+    fn do_test_connection(&mut self, form: ConnectionForm) -> anyhow::Result<()> {
+        let commands = self.commands.clone();
+        self.runtime.spawn(async move {
+            let (connection, password) = form.to_connection();
+            // TODO: match against the connection type and call the appropriate driver test
+            // method
+            let result = db_client_drivers::PostgresDriver::test(&connection, password)
+                .await
+                .map_err(|err| err.to_string());
+            commands.send(Command::TestedConnection(result));
+        });
+        Ok(())
     }
 }
 
@@ -108,11 +138,12 @@ impl eframe::App for App {
 
 use crate::{
     command::{Command, Commands},
-    state::{self, State},
+    state::{self, ConnectionForm, State},
 };
 
 use db_client_core::connections::{ConnectionList, ConnectionRepository};
-use db_client_store::{SQLiteConnectionRepository, StoreError};
+use db_client_core::drivers::Driver;
+use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;
 use std::sync::mpsc::Receiver;

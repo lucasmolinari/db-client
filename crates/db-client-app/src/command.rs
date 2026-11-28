@@ -1,4 +1,4 @@
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender, channel};
 
 use crate::state::{AppModal, ConnectionForm};
 
@@ -11,6 +11,8 @@ pub(crate) enum Command {
     UpdateConnection(ConnectionForm),
     DeleteConnection(i64),
     ViewConnection(i64),
+    TestConnection(ConnectionForm),
+    TestedConnection(Result<(), String>),
 }
 
 #[derive(Clone)]

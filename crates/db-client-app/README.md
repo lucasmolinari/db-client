@@ -12,4 +12,4 @@ The native frontend and executable.
 
 ## Dependencies
 
-This crate may depend on `db-client-core`, `db-client-store`, `db-client-drivers`, and approved UI libraries. It must not expose storage types to feature views or depend directly on external DBMS driver libraries.
+This crate may depend on `db-client-core`, `db-client-store`, `db-client-drivers`, `anyhow` for error handling, and approved UI libraries. It must not expose storage types to feature views or depend directly on external DBMS driver libraries.

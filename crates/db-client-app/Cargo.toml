@@ -9,3 +9,5 @@ db-client-core = { path = "../db-client-core" }
 db-client-drivers = { path = "../db-client-drivers" }
 db-client-store = { path = "../db-client-store" }
 eframe = "0.36"
+anyhow = "1.0.95"
+tokio = { version = "1", features = ["rt-multi-thread"] }

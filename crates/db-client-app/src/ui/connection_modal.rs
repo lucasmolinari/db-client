@@ -50,6 +50,10 @@ pub(crate) fn show(
             };
             commands.send(command);
         }
+
+        if ui.button("Test").clicked() {
+            commands.send(Command::TestConnection(form.clone()));
+        }
     });
 
     if response.should_close() {

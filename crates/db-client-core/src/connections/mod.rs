@@ -28,7 +28,7 @@ impl std::str::FromStr for ConnectionType {
     }
 }
 
-#[derive(Default, Debug)]
+#[derive(Default, Debug, PartialEq, Eq)]
 pub struct ConnectionRecord {
     pub id: i64,
     pub name: String,

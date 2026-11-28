@@ -8,9 +8,11 @@ use db_client_core::connections::{
     ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType,
 };
 use std::str::FromStr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 pub struct SQLiteConnectionRepository {
     db: rusqlite::Connection,
+    credential_service: String,
 }
 
 impl SQLiteConnectionRepository {
@@ -26,8 +28,28 @@ impl SQLiteConnectionRepository {
         let mut db = rusqlite::Connection::open(path)?;
         migration::migrate(&mut db)?;
 
-        Ok(Self { db })
+        Ok(Self {
+            db,
+            credential_service: "db-client".to_string(),
+        })
     }
+
+    pub fn in_memory() -> Result<Self, StoreError> {
+        let mut db = rusqlite::Connection::open_in_memory()?;
+        migration::migrate(&mut db)?;
+
+        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        let credential_service = format!("db-client-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
+
+        Ok(Self {
+            db,
+            credential_service,
+        })
+    }
+}
+
+fn keyring_entry(service: &str, connection_id: i64) -> Result<keyring::Entry, keyring::Error> {
+    keyring::Entry::new(service, &format!("connection-{connection_id}"))
 }
 
 impl ConnectionRepository for SQLiteConnectionRepository {
@@ -81,7 +103,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
         let id = tx.last_insert_rowid();
         if let Some(pswd) = password.as_option() {
-            keyring_entry(id)?.set_password(pswd)?;
+            keyring_entry(&self.credential_service, id)?.set_password(pswd)?;
         }
 
         tx.commit()?;
@@ -113,7 +135,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             return Err(rusqlite::Error::QueryReturnedNoRows.into());
         }
         if let Some(pswd) = password.as_option() {
-            keyring_entry(connection.id)?.set_password(pswd)?;
+            keyring_entry(&self.credential_service, connection.id)?.set_password(pswd)?;
         }
 
         tx.commit()?;
@@ -121,7 +143,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     }
 
     fn delete(&mut self, id: i64) -> Result<(), Self::Error> {
-        if let Ok(entry) = keyring_entry(id) {
+        if let Ok(entry) = keyring_entry(&self.credential_service, id) {
             // at least for now it is fine to not be able to delete the credential from the keyring when deleting a saved connection
             if let Err(error) = entry.delete_credential() {
                 eprintln!("error when trying to delete credentials from connection: {error}")
@@ -161,10 +183,6 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     }
 }
 
-fn keyring_entry(connection_id: i64) -> Result<keyring::Entry, keyring::Error> {
-    keyring::Entry::new("db-client", &format!("connection-{connection_id}"))
-}
-
 fn connection_type_from_column(value: String) -> ConnectionType {
     ConnectionType::from_str(&value).unwrap_or(ConnectionType::Unknown)
 }
@@ -172,6 +190,22 @@ fn connection_type_from_column(value: String) -> ConnectionType {
 #[cfg(test)]
 mod tests {
     use super::SQLiteConnectionRepository;
+    use db_client_core::connections::{
+        ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType,
+    };
+
+    fn record(name: &str) -> ConnectionRecord {
+        ConnectionRecord {
+            id: 0,
+            name: name.to_string(),
+            color: "#8a6a4a".to_string(),
+            host: "localhost".to_string(),
+            port: 5432,
+            database: "app".to_string(),
+            username: "dev".to_string(),
+            connection_type: ConnectionType::PSQL,
+        }
+    }
 
     #[test]
     fn open_creates_database_file() {
@@ -179,5 +213,159 @@ mod tests {
         let database_path = repository.db.path().unwrap();
 
         assert!(std::path::Path::new(database_path).is_file());
+    }
+
+    #[test]
+    fn insert_then_get_returns_the_record() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        let id = repository
+            .insert(record("local"), ConnectionPassword::none())
+            .unwrap();
+
+        let stored = repository.get(id).unwrap();
+
+        assert_eq!(stored.id, id);
+        assert_eq!(stored.name, "local");
+        assert_eq!(stored.host, "localhost");
+        assert_eq!(stored.port, 5432);
+        assert_eq!(stored.database, "app");
+        assert_eq!(stored.username, "dev");
+        assert_eq!(stored.color, "#8a6a4a");
+        assert_eq!(stored.connection_type, ConnectionType::PSQL);
+    }
+
+    #[test]
+    fn list_returns_inserted_connections_in_id_order() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        repository
+            .insert(record("first"), ConnectionPassword::none())
+            .unwrap();
+        repository
+            .insert(record("second"), ConnectionPassword::none())
+            .unwrap();
+
+        let stored = repository.list().unwrap();
+        let names: Vec<&str> = stored.iter().map(|c| c.name.as_str()).collect();
+
+        assert_eq!(names, ["first", "second"]);
+    }
+
+    #[test]
+    fn update_changes_the_stored_record() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+        let id = repository
+            .insert(record("before"), ConnectionPassword::none())
+            .unwrap();
+
+        let mut updated = repository.get(id).unwrap();
+        updated.name = "after".to_string();
+        updated.host = "db.internal".to_string();
+        updated.port = 5433;
+        updated.connection_type = ConnectionType::PSQL;
+
+        repository
+            .update(updated, ConnectionPassword::none())
+            .unwrap();
+
+        let stored = repository.get(id).unwrap();
+        assert_eq!(stored.name, "after");
+        assert_eq!(stored.host, "db.internal");
+        assert_eq!(stored.port, 5433);
+    }
+
+    #[test]
+    fn update_of_missing_connection_fails() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        let result = repository.update(record("ghost"), ConnectionPassword::none());
+
+        assert!(matches!(result, Err(crate::StoreError::Sqlite(_))));
+    }
+
+    #[test]
+    fn get_of_missing_connection_reports_not_found() {
+        let repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        let result = repository.get(1);
+
+        assert!(matches!(result, Err(crate::StoreError::NotFound(1))));
+    }
+
+    #[test]
+    fn delete_removes_the_connection() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+        let id = repository
+            .insert(record("doomed"), ConnectionPassword::none())
+            .unwrap();
+
+        repository.delete(id).unwrap();
+
+        assert!(repository.list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn unknown_connection_type_is_read_as_unknown() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+        let id = repository
+            .insert(record("mystery"), ConnectionPassword::none())
+            .unwrap();
+
+        repository
+            .db
+            .execute(
+                "UPDATE connections SET connection_type = 'conn' WHERE id = ?1",
+                rusqlite::params![id],
+            )
+            .unwrap();
+
+        assert_eq!(
+            repository.get(id).unwrap().connection_type,
+            ConnectionType::Unknown
+        );
+    }
+
+    #[test]
+    fn password_is_stored_in_the_credential_service() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        let id = repository
+            .insert(record("secured"), ConnectionPassword::new("s3cret"))
+            .unwrap();
+
+        let entry =
+            keyring::Entry::new(&repository.credential_service, &format!("connection-{id}"))
+                .unwrap();
+        assert_eq!(entry.get_password().unwrap(), "s3cret");
+
+        repository.delete(id).unwrap();
+        assert!(entry.get_password().is_err());
+    }
+
+    #[test]
+    fn insert_without_password_stores_no_credential() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+
+        let with_password = repository
+            .insert(record("with"), ConnectionPassword::new("s3cret"))
+            .unwrap();
+        let without_password = repository
+            .insert(record("without"), ConnectionPassword::none())
+            .unwrap();
+
+        let entry = keyring::Entry::new(
+            &repository.credential_service,
+            &format!("connection-{without_password}"),
+        )
+        .unwrap();
+        assert!(entry.get_password().is_err());
+
+        let entry = keyring::Entry::new(
+            &repository.credential_service,
+            &format!("connection-{with_password}"),
+        )
+        .unwrap();
+        assert_eq!(entry.get_password().unwrap(), "s3cret");
     }
 }

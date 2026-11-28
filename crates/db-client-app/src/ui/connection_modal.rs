@@ -2,7 +2,7 @@ use eframe::egui::{self, Id, Modal, TextEdit};
 
 use crate::{
     command::{Command, Commands},
-    state::{ConnectionForm, Message},
+    domain::{ConnectionForm, Message},
 };
 
 pub(crate) fn show(

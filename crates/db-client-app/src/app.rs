@@ -80,7 +80,7 @@ impl App {
         Ok(())
     }
 
-    fn do_save_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
+    fn do_save_connection(&mut self, form: ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
             self.state.message = Some(Message::error(error.into()));
             return Ok(());
@@ -95,7 +95,7 @@ impl App {
         self.do_refresh_connections()
     }
 
-    fn do_update_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
+    fn do_update_connection(&mut self, form: ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
             self.state.message = Some(Message::error(error.into()));
             return Ok(());
@@ -139,7 +139,7 @@ impl eframe::App for App {
 
 use crate::{
     command::{Command, Commands},
-    state::{self, ConnectionForm, Message, State},
+    domain::{ConnectionForm, Message, State},
 };
 
 use db_client_core::connections::{ConnectionList, ConnectionRepository};

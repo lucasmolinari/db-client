@@ -1,7 +1,7 @@
 use eframe::egui::{self, Button, Color32};
 
 use crate::command::{Command, Commands};
-use crate::state::{AppModal, ConnectionForm, State};
+use crate::domain::{AppModal, ConnectionForm, State};
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     egui::Panel::left("sidebar")

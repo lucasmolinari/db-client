@@ -3,7 +3,7 @@ mod error_modal;
 mod sidebar;
 
 use crate::command::Commands;
-use crate::state::{AppModal, State};
+use crate::domain::{AppModal, State};
 use eframe::egui;
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {

@@ -1,6 +1,6 @@
 mod app;
 mod command;
-mod state;
+mod domain;
 mod ui;
 
 use app::App;

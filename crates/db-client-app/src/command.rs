@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crate::state::{AppModal, ConnectionForm};
+use crate::domain::{AppModal, ConnectionForm};
 
 pub(crate) enum Command {
     OpenModal(AppModal),

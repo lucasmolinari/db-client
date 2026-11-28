@@ -41,14 +41,19 @@ impl App {
                 self.state.modal = None;
             }
             Command::DismissError => self.state.error = None,
+            Command::SetMessage(message) => {
+                self.state.message = message;
+                ctx.request_repaint();
+            }
+
             Command::RefreshConnections => self.do_refresh_connections()?,
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
             Command::UpdateConnection(connection_form) => {
                 self.do_update_connection(connection_form)?
             }
-
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
+
             Command::TestConnection(connection_form) => self.do_test_connection(connection_form)?,
             Command::TestedConnection(result) => {
                 match result {
@@ -119,12 +124,17 @@ impl App {
         let commands = self.commands.clone();
         self.runtime.spawn(async move {
             let (connection, password) = form.to_connection();
-            // TODO: match against the connection type and call the appropriate driver test
-            // method
-            let result = db_client_drivers::PostgresDriver::test(&connection, password)
-                .await
-                .map_err(|err| err.to_string());
-            commands.send(Command::TestedConnection(result));
+            match connection.connection_type {
+                ConnectionType::PSQL => {
+                    let result = db_client_drivers::PostgresDriver::test(&connection, password)
+                        .await
+                        .map_err(|err| err.to_string());
+                    commands.send(Command::TestedConnection(result));
+                }
+                ConnectionType::Unknown => commands.send(Command::SetMessage(Some(
+                    Message::error("Unknown connection type".into()),
+                ))),
+            }
         });
         Ok(())
     }
@@ -142,7 +152,7 @@ use crate::{
     domain::{ConnectionForm, Message, State},
 };
 
-use db_client_core::connections::{ConnectionList, ConnectionRepository};
+use db_client_core::connections::{ConnectionList, ConnectionRepository, ConnectionType};
 use db_client_core::drivers::Driver;
 use db_client_store::SQLiteConnectionRepository;
 

@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crate::domain::{AppModal, ConnectionForm};
+use crate::domain::{AppModal, ConnectionForm, Message};
 
 pub(crate) enum Command {
     OpenModal(AppModal),
@@ -13,6 +13,7 @@ pub(crate) enum Command {
     ViewConnection(i64),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
+    SetMessage(Option<Message>),
 }
 
 #[derive(Clone)]

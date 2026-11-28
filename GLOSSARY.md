@@ -17,7 +17,12 @@ _Docs_: [Decision 0002](docs/decisions/0002-postgresql-first.md)
 **Connection**:
 A saved DBMS configuration and its application context. When open, it owns one connection tab and may use multiple physical sessions.
 _Avoid_: Using connection to mean exactly one physical database session
-_Docs_: [Connections](docs/features/connections.md)
+    _Docs_: [Connections](docs/features/connections.md)
+
+**Connection type**:
+The DBMS family a connection targets, such as PostgreSQL. It selects the driver and the DBMS-specific behavior used for that connection.
+_Avoid_: DBMS when referring to the type value of a connection
+    _Docs_: [Decision 0006](docs/decisions/0006-connection-type.md)
 
 **Session**:
 A physical DBMS session with its own transaction and session state. Each query editor owns a dedicated session.

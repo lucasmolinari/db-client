@@ -1,3 +1,29 @@
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub enum ConnectionType {
+    #[default]
+    PSQL,
+    Unknown,
+}
+impl std::fmt::Display for ConnectionType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ConnectionType::PSQL => write!(f, "PostgreSQL"),
+            ConnectionType::Unknown => write!(f, "Unknown"),
+        }
+    }
+}
+impl std::str::FromStr for ConnectionType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "PostgreSQL" => Ok(ConnectionType::PSQL),
+            "Unknown" => Ok(ConnectionType::Unknown),
+            _ => Err(format!("Unknown connection type: {}", s)),
+        }
+    }
+}
+
 #[derive(Default, Debug)]
 pub struct ConnectionRecord {
     pub id: i64,
@@ -7,6 +33,7 @@ pub struct ConnectionRecord {
     pub port: u16,
     pub database: String,
     pub username: String,
+    pub connection_type: ConnectionType,
 }
 
 #[derive(Default)]

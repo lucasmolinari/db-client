@@ -4,7 +4,8 @@ mod migration;
 use directories::ProjectDirs;
 pub use error::StoreError;
 
-use db_client_core::connections::{ConnectionRecord, ConnectionRepository};
+use db_client_core::connections::{ConnectionRecord, ConnectionRepository, ConnectionType};
+use std::str::FromStr;
 
 pub struct SQLiteConnectionRepository {
     db: rusqlite::Connection,
@@ -32,7 +33,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
     fn list(&self) -> Result<Vec<ConnectionRecord>, Self::Error> {
         let mut stmt = self.db.prepare(
-            "SELECT id, name, color, host, port, database, username
+            "SELECT id, name, color, host, port, database, username, connection_type
              FROM connections
              ORDER BY id",
         )?;
@@ -46,6 +47,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 port: row.get(4)?,
                 database: row.get(5)?,
                 username: row.get(6)?,
+                connection_type: connection_type_from_column(row.get(7)?),
             })
         })?;
 
@@ -62,8 +64,8 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         let tx = self.db.transaction()?;
         tx.execute(
             "INSERT INTO connections
-                 (name, host, port, database, username, color)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                 (name, host, port, database, username, color, connection_type)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             rusqlite::params![
                 connection.name,
                 connection.host,
@@ -71,12 +73,13 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 connection.database,
                 connection.username,
                 connection.color,
+                connection.connection_type.to_string(),
             ],
         )?;
 
         let id = tx.last_insert_rowid();
         if let Some(pswd) = password {
-            keyring_entry(id)?.set_password(&pswd)?;
+            keyring_entry(id)?.set_password(pswd)?;
         }
 
         tx.commit()?;
@@ -91,8 +94,8 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         let tx = self.db.transaction()?;
         let updated = tx.execute(
             "UPDATE connections
-             SET name = ?1, host = ?2, port = ?3, database = ?4, username = ?5, color = ?6
-             WHERE id = ?7",
+             SET name = ?1, host = ?2, port = ?3, database = ?4, username = ?5, color = ?6, connection_type = ?7
+             WHERE id = ?8",
             rusqlite::params![
                 connection.name,
                 connection.host,
@@ -100,6 +103,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 connection.database,
                 connection.username,
                 connection.color,
+                connection.connection_type.to_string(),
                 connection.id,
             ],
         )?;
@@ -107,7 +111,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             return Err(rusqlite::Error::QueryReturnedNoRows.into());
         }
         if let Some(pswd) = password {
-            keyring_entry(connection.id)?.set_password(&pswd)?;
+            keyring_entry(connection.id)?.set_password(pswd)?;
         }
 
         tx.commit()?;
@@ -131,7 +135,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     fn get(&self, id: i64) -> Result<ConnectionRecord, Self::Error> {
         self.db
             .query_row(
-                "SELECT id, name, color, host, port, database, username
+                "SELECT id, name, color, host, port, database, username, connection_type
              FROM connections
              WHERE id = ?1",
                 rusqlite::params![id],
@@ -144,6 +148,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                         port: row.get(4)?,
                         database: row.get(5)?,
                         username: row.get(6)?,
+                        connection_type: connection_type_from_column(row.get(7)?),
                     })
                 },
             )
@@ -156,6 +161,10 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
 fn keyring_entry(connection_id: i64) -> Result<keyring::Entry, keyring::Error> {
     keyring::Entry::new("db-client", &format!("connection-{connection_id}"))
+}
+
+fn connection_type_from_column(value: String) -> ConnectionType {
+    ConnectionType::from_str(&value).unwrap_or(ConnectionType::Unknown)
 }
 
 #[cfg(test)]

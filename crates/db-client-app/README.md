@@ -7,6 +7,7 @@ The native frontend and executable.
 - egui and eframe rendering.
 - User input and interaction state.
 - The shared workspace, connection chooser, theme, and widgets.
+- The connection type selector in the connection form.
 - DBMS-specific feature views.
 - Calls `db-client-store` for local SQLite persistence and credentials.
 

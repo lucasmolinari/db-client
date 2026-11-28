@@ -2,6 +2,8 @@
 
 A connection combines a saved DBMS configuration with its application context. The first usable milestone supports creating, editing, deleting, testing, and opening saved connections.
 
+The connection form selects the connection type. The type selects the driver used to test and open the connection. PostgreSQL is the only selectable type in the first milestone.
+
 The application persists non-secret connection fields in its local SQLite database. It stores passwords through the operating system credential service. Linux is the first supported platform, but connection and credential boundaries must remain portable to macOS and Windows.
 
 Only one connection tab may be open for a saved connection. An unexpected database disconnect preserves the connection's item state, displays the disconnected state, and requires an explicit reconnect.

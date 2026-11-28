@@ -1,4 +1,4 @@
-use db_client_core::connections::ConnectionRecord;
+use db_client_core::connections::{ConnectionRecord, ConnectionType};
 
 #[derive(Debug, Clone)]
 pub(crate) struct ConnectionForm {
@@ -10,6 +10,7 @@ pub(crate) struct ConnectionForm {
     pub(crate) database: String,
     pub(crate) username: String,
     pub(crate) password: String,
+    pub(crate) connection_type: ConnectionType,
 }
 
 impl Default for ConnectionForm {
@@ -19,10 +20,11 @@ impl Default for ConnectionForm {
             host: "localhost".into(),
             name: String::new(),
             color: String::new(),
-            port: String::new(),
+            port: "5432".into(),
             database: String::new(),
             username: String::new(),
             password: String::new(),
+            connection_type: ConnectionType::PSQL,
         }
     }
 }
@@ -38,6 +40,7 @@ impl From<&ConnectionRecord> for ConnectionForm {
             database: connection.database.clone(),
             username: connection.username.clone(),
             password: String::new(),
+            connection_type: connection.connection_type.clone(),
         }
     }
 }
@@ -71,6 +74,7 @@ impl ConnectionForm {
             port: self.port.trim().parse::<u16>().unwrap_or_default(),
             database: self.database.trim().into(),
             username: self.username.trim().into(),
+            connection_type: self.connection_type.clone(),
         };
 
         let password = (!self.password.is_empty()).then_some(self.password.as_str());

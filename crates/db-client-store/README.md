@@ -6,6 +6,7 @@ Local application persistence and credential storage.
 
 - SQLite schema and migrations for non-secret application data.
 - Saved connection records and restored workspace state.
+- The persisted connection type of each saved connection.
 - Operating-system credential storage for passwords.
 - Storage-specific errors and configuration loading.
 

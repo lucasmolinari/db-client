@@ -7,6 +7,7 @@ The headless product workflow shared by every DBMS.
 - Shared identities and state transitions.
 - Connection lifecycle and open-connection identity.
 - Query-editor session ownership and operation lifecycle.
+- The connection type that selects a driver.
 - Ports implemented by DBMS integrations.
 
 ## Dependencies

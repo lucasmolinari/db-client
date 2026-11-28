@@ -5,5 +5,6 @@ CREATE TABLE connections (
     port INTEGER NOT NULL,
     database TEXT NOT NULL,
     username TEXT NOT NULL,
-	color TEXT NOT NULL
+    connection_type TEXT NOT NULL,
+    color TEXT NOT NULL
 );

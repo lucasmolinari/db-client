@@ -1,4 +1,5 @@
-use eframe::egui::{self, Id, Modal, TextEdit};
+use db_client_core::connections::ConnectionType;
+use eframe::egui::{self, ComboBox, Id, Modal, TextEdit};
 
 use crate::{
     command::{Command, Commands},
@@ -17,6 +18,19 @@ pub(crate) fn show(
     };
     let response = Modal::new(Id::new("connection_modal")).show(ctx, |ui| {
         ui.heading(title);
+
+        ui.horizontal(|ui| {
+            ui.label("Connection Type");
+            ComboBox::from_id_salt("connection_type")
+                .selected_text(form.connection_type.to_string())
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(
+                        &mut form.connection_type,
+                        ConnectionType::PSQL,
+                        ConnectionType::PSQL.to_string(),
+                    );
+                });
+        });
 
         ui.horizontal(|ui| {
             ui.label("Name");

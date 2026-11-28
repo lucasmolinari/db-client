@@ -67,13 +67,13 @@ pub trait ConnectionRepository {
     fn insert(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<&str>,
+        password: Option<String>,
     ) -> Result<i64, Self::Error>;
 
     fn update(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<&str>,
+        password: Option<String>,
     ) -> Result<i64, Self::Error>;
 
     fn delete(&mut self, id: i64) -> Result<(), Self::Error>;

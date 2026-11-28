@@ -11,9 +11,13 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
     if let Some(modal) = &mut state.modal {
         match modal {
-            AppModal::Connection(form) => {
-                connection_modal::show(ui.ctx(), form, commands, state.message.clone())
-            }
+            AppModal::Connection(form) => connection_modal::show(
+                ui.ctx(),
+                form,
+                commands,
+                state.message.clone(),
+                &state.loading,
+            ),
         }
     }
 

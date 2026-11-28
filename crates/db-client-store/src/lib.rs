@@ -59,7 +59,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     fn insert(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<&str>,
+        password: Option<String>,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
         tx.execute(
@@ -79,7 +79,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
 
         let id = tx.last_insert_rowid();
         if let Some(pswd) = password {
-            keyring_entry(id)?.set_password(pswd)?;
+            keyring_entry(id)?.set_password(&pswd)?;
         }
 
         tx.commit()?;
@@ -89,7 +89,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     fn update(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<&str>,
+        password: Option<String>,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
         let updated = tx.execute(
@@ -111,7 +111,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             return Err(rusqlite::Error::QueryReturnedNoRows.into());
         }
         if let Some(pswd) = password {
-            keyring_entry(connection.id)?.set_password(pswd)?;
+            keyring_entry(connection.id)?.set_password(&pswd)?;
         }
 
         tx.commit()?;

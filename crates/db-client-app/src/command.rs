@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crate::domain::{AppModal, ConnectionForm, Message};
+use crate::domain::{AppModal, ConnectionForm, Message, Task};
 
 pub(crate) enum Command {
     OpenModal(AppModal),
@@ -14,6 +14,7 @@ pub(crate) enum Command {
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
     SetMessage(Option<Message>),
+    TaskFinished(Task),
 }
 
 #[derive(Clone)]

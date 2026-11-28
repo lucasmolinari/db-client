@@ -54,7 +54,10 @@ impl App {
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
 
-            Command::TestConnection(connection_form) => self.do_test_connection(connection_form)?,
+            Command::TestConnection(connection_form) => {
+                self.state.message = None;
+                self.do_test_connection(ctx, connection_form)?;
+            }
             Command::TestedConnection(result) => {
                 match result {
                     Ok(_) => {
@@ -65,8 +68,26 @@ impl App {
                 }
                 ctx.request_repaint();
             }
+
+            Command::TaskFinished(task) => self.state.loading.finish(task),
         }
         Ok(())
+    }
+
+    fn spawn<F>(&mut self, ctx: &egui::Context, task: Task, future: F)
+    where
+        F: std::future::Future<Output = Command> + Send + 'static,
+    {
+        self.state.loading.start(task);
+        let commands = self.commands.clone();
+        let ctx = ctx.clone();
+
+        self.runtime.spawn(async move {
+            let command = future.await;
+            commands.send(command);
+            commands.send(Command::TaskFinished(task));
+            ctx.request_repaint();
+        });
     }
 
     fn drain_commands(&mut self, ctx: &egui::Context) {
@@ -120,22 +141,26 @@ impl App {
         self.do_refresh_connections()
     }
 
-    fn do_test_connection(&mut self, form: ConnectionForm) -> anyhow::Result<()> {
-        let commands = self.commands.clone();
-        self.runtime.spawn(async move {
-            let (connection, password) = form.to_connection();
-            match connection.connection_type {
+    fn do_test_connection(
+        &mut self,
+        ctx: &egui::Context,
+        form: ConnectionForm,
+    ) -> anyhow::Result<()> {
+        let form = form.clone();
+        let (connection, password) = form.to_connection();
+
+        self.spawn(ctx, Task::TestConnection, async move {
+            let result = match connection.connection_type {
                 ConnectionType::PSQL => {
-                    let result = db_client_drivers::PostgresDriver::test(&connection, password)
+                    db_client_drivers::PostgresDriver::test(&connection, password)
                         .await
-                        .map_err(|err| err.to_string());
-                    commands.send(Command::TestedConnection(result));
+                        .map_err(|err| err.to_string())
                 }
-                ConnectionType::Unknown => commands.send(Command::SetMessage(Some(
-                    Message::error("Unknown connection type".into()),
-                ))),
-            }
+                ConnectionType::Unknown => Err("Unknown connection type".to_string()),
+            };
+            Command::TestedConnection(result)
         });
+
         Ok(())
     }
 }
@@ -149,7 +174,7 @@ impl eframe::App for App {
 
 use crate::{
     command::{Command, Commands},
-    domain::{ConnectionForm, Message, State},
+    domain::{ConnectionForm, Message, State, Task},
 };
 
 use db_client_core::connections::{ConnectionList, ConnectionRepository, ConnectionType};

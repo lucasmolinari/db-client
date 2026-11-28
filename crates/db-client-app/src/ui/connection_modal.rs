@@ -1,9 +1,9 @@
 use db_client_core::connections::ConnectionType;
-use eframe::egui::{self, ComboBox, Id, Modal, TextEdit};
+use eframe::egui::{self, ComboBox, Id, Modal, TextEdit, Button};
 
 use crate::{
     command::{Command, Commands},
-    domain::{ConnectionForm, Message},
+    domain::{ConnectionForm, Loading, Message, Task},
 };
 
 pub(crate) fn show(
@@ -11,11 +11,14 @@ pub(crate) fn show(
     form: &mut ConnectionForm,
     commands: &Commands,
     message: Option<Message>,
+    loading: &Loading,
 ) {
     let title = match form.id {
         Some(_) => "Edit connection",
         None => "New connection",
     };
+    let testing = loading.is(Task::TestConnection);
+
     let response = Modal::new(Id::new("connection_modal")).show(ctx, |ui| {
         ui.heading(title);
 
@@ -57,7 +60,7 @@ pub(crate) fn show(
             ui.colored_label(msg.color(), msg.text);
         }
 
-        if ui.button("Save").clicked() {
+        if ui.add_enabled(!testing, Button::new("Save")).clicked() {
             let command = match form.id {
                 Some(_) => Command::UpdateConnection(form.clone()),
                 None => Command::SaveConnection(form.clone()),
@@ -65,8 +68,12 @@ pub(crate) fn show(
             commands.send(command);
         }
 
-        if ui.button("Test").clicked() {
+        if ui.add_enabled(!testing, Button::new("Test")).clicked() {
             commands.send(Command::TestConnection(form.clone()));
+        }
+
+        if testing {
+            ui.spinner();
         }
     });
 

@@ -65,7 +65,7 @@ impl ConnectionForm {
         Ok(())
     }
 
-    pub(crate) fn to_connection(&self) -> (ConnectionRecord, Option<&str>) {
+    pub(crate) fn to_connection(&self) -> (ConnectionRecord, Option<String>) {
         let connection = ConnectionRecord {
             id: self.id.unwrap_or(0),
             name: self.name.trim().into(),
@@ -77,7 +77,7 @@ impl ConnectionForm {
             connection_type: self.connection_type.clone(),
         };
 
-        let password = (!self.password.is_empty()).then_some(self.password.as_str());
+        let password = (!self.password.is_empty()).then_some(self.password.clone());
 
         (connection, password)
     }

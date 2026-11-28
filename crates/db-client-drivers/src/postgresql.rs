@@ -12,7 +12,7 @@ impl Driver for PostgresDriver {
 
     async fn test(
         connection: &ConnectionRecord,
-        password: Option<&str>,
+        password: Option<String>,
     ) -> Result<(), Self::Error> {
         let mut config = Config::new();
         config

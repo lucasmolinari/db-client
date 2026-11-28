@@ -33,11 +33,11 @@ impl App {
     fn apply(&mut self, command: Command, ctx: &egui::Context) -> anyhow::Result<()> {
         match command {
             Command::OpenModal(app_modal) => {
-                self.state.warning = None;
+                self.state.message = None;
                 self.state.modal = Some(app_modal);
             }
             Command::CloseModal => {
-                self.state.warning = None;
+                self.state.message = None;
                 self.state.modal = None;
             }
             Command::DismissError => self.state.error = None,
@@ -52,10 +52,11 @@ impl App {
             Command::TestConnection(connection_form) => self.do_test_connection(connection_form)?,
             Command::TestedConnection(result) => {
                 match result {
-                    Ok(_) => self.state.warning = Some("Connection test succeeded".into()),
-                    Err(err) => {
-                        self.state.warning = Some(format!("Connection test failed: {}", err))
+                    Ok(_) => {
+                        self.state.message =
+                            Some(Message::success("Connection test succeeded".into()))
                     }
+                    Err(err) => self.state.message = Some(Message::error(err)),
                 }
                 ctx.request_repaint();
             }
@@ -81,14 +82,14 @@ impl App {
 
     fn do_save_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
-            self.state.warning = Some(error.into());
+            self.state.message = Some(Message::error(error.into()));
             return Ok(());
         };
 
         let (connection, password) = form.to_connection();
 
         self.config_repository.insert(connection, password)?;
-        self.state.warning = None;
+        self.state.message = None;
         self.state.modal = None;
 
         self.do_refresh_connections()
@@ -96,14 +97,14 @@ impl App {
 
     fn do_update_connection(&mut self, form: state::ConnectionForm) -> anyhow::Result<()> {
         if let Err(error) = form.validate() {
-            self.state.warning = Some(error.into());
+            self.state.message = Some(Message::error(error.into()));
             return Ok(());
         };
 
         let (connection, password) = form.to_connection();
 
         self.config_repository.update(connection, password)?;
-        self.state.warning = None;
+        self.state.message = None;
         self.state.modal = None;
 
         self.do_refresh_connections()
@@ -138,7 +139,7 @@ impl eframe::App for App {
 
 use crate::{
     command::{Command, Commands},
-    state::{self, ConnectionForm, State},
+    state::{self, ConnectionForm, Message, State},
 };
 
 use db_client_core::connections::{ConnectionList, ConnectionRepository};

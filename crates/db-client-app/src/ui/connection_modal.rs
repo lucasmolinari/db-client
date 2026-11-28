@@ -1,15 +1,15 @@
-use eframe::egui::{self, Color32, Id, Modal, TextEdit};
+use eframe::egui::{self, Id, Modal, TextEdit};
 
 use crate::{
     command::{Command, Commands},
-    state::ConnectionForm,
+    state::{ConnectionForm, Message},
 };
 
 pub(crate) fn show(
     ctx: &egui::Context,
     form: &mut ConnectionForm,
     commands: &Commands,
-    warning: Option<String>,
+    message: Option<Message>,
 ) {
     let title = match form.id {
         Some(_) => "Edit connection",
@@ -39,8 +39,8 @@ pub(crate) fn show(
             ui.add(TextEdit::singleline(&mut form.password).password(true));
         });
 
-        if let Some(w) = warning {
-            ui.colored_label(Color32::LIGHT_RED, w);
+        if let Some(msg) = message {
+            ui.colored_label(msg.color(), msg.text);
         }
 
         if ui.button("Save").clicked() {

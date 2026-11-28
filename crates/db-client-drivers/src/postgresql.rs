@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::error::DriverError;
-use db_client_core::connections::ConnectionRecord;
+use db_client_core::connections::{ConnectionPassword, ConnectionRecord};
 use db_client_core::drivers::Driver;
 use tokio_postgres::{Config, NoTls};
 
@@ -12,7 +12,7 @@ impl Driver for PostgresDriver {
 
     async fn test(
         connection: &ConnectionRecord,
-        password: Option<String>,
+        password: ConnectionPassword,
     ) -> Result<(), Self::Error> {
         let mut config = Config::new();
         config
@@ -21,7 +21,7 @@ impl Driver for PostgresDriver {
             .dbname(&connection.database)
             .user(&connection.username)
             .connect_timeout(Duration::from_secs(5));
-        if let Some(pswd) = password {
+        if let Some(pswd) = password.as_option() {
             config.password(pswd);
         }
 

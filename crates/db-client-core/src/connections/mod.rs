@@ -1,3 +1,7 @@
+mod password;
+
+pub use password::ConnectionPassword;
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub enum ConnectionType {
     #[default]
@@ -67,13 +71,13 @@ pub trait ConnectionRepository {
     fn insert(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<String>,
+        password: ConnectionPassword,
     ) -> Result<i64, Self::Error>;
 
     fn update(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<String>,
+        password: ConnectionPassword,
     ) -> Result<i64, Self::Error>;
 
     fn delete(&mut self, id: i64) -> Result<(), Self::Error>;

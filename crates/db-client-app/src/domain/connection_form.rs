@@ -1,4 +1,4 @@
-use db_client_core::connections::{ConnectionRecord, ConnectionType};
+use db_client_core::connections::{ConnectionPassword, ConnectionRecord, ConnectionType};
 
 #[derive(Debug, Clone)]
 pub(crate) struct ConnectionForm {
@@ -65,7 +65,7 @@ impl ConnectionForm {
         Ok(())
     }
 
-    pub(crate) fn to_connection(&self) -> (ConnectionRecord, Option<String>) {
+    pub(crate) fn to_connection(&self) -> (ConnectionRecord, ConnectionPassword) {
         let connection = ConnectionRecord {
             id: self.id.unwrap_or(0),
             name: self.name.trim().into(),
@@ -77,7 +77,7 @@ impl ConnectionForm {
             connection_type: self.connection_type.clone(),
         };
 
-        let password = (!self.password.is_empty()).then_some(self.password.clone());
+        let password = ConnectionPassword::new(self.password.clone());
 
         (connection, password)
     }

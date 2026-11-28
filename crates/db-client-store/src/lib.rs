@@ -4,7 +4,9 @@ mod migration;
 use directories::ProjectDirs;
 pub use error::StoreError;
 
-use db_client_core::connections::{ConnectionRecord, ConnectionRepository, ConnectionType};
+use db_client_core::connections::{
+    ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType,
+};
 use std::str::FromStr;
 
 pub struct SQLiteConnectionRepository {
@@ -59,7 +61,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     fn insert(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<String>,
+        password: ConnectionPassword,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
         tx.execute(
@@ -78,8 +80,8 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         )?;
 
         let id = tx.last_insert_rowid();
-        if let Some(pswd) = password {
-            keyring_entry(id)?.set_password(&pswd)?;
+        if let Some(pswd) = password.as_option() {
+            keyring_entry(id)?.set_password(pswd)?;
         }
 
         tx.commit()?;
@@ -89,7 +91,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
     fn update(
         &mut self,
         connection: ConnectionRecord,
-        password: Option<String>,
+        password: ConnectionPassword,
     ) -> Result<i64, Self::Error> {
         let tx = self.db.transaction()?;
         let updated = tx.execute(
@@ -110,8 +112,8 @@ impl ConnectionRepository for SQLiteConnectionRepository {
         if updated == 0 {
             return Err(rusqlite::Error::QueryReturnedNoRows.into());
         }
-        if let Some(pswd) = password {
-            keyring_entry(connection.id)?.set_password(&pswd)?;
+        if let Some(pswd) = password.as_option() {
+            keyring_entry(connection.id)?.set_password(pswd)?;
         }
 
         tx.commit()?;

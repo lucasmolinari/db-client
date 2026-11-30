@@ -1,4 +1,4 @@
-use db_client_core::connections::{ConnectionPassword, ConnectionRecord, ConnectionType};
+use db_client_core::{ConnectionPassword, ConnectionRecord, ConnectionType};
 
 #[derive(Debug, Clone)]
 pub(crate) struct ConnectionForm {

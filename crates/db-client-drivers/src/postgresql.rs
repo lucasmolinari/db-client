@@ -1,8 +1,7 @@
 use std::time::Duration;
 
 use crate::error::DriverError;
-use db_client_core::connections::{ConnectionPassword, ConnectionRecord};
-use db_client_core::drivers::Driver;
+use db_client_core::{ConnectionPassword, ConnectionRecord, Driver};
 use tokio_postgres::{Config, NoTls};
 
 pub struct PostgresDriver {}

@@ -177,8 +177,7 @@ use crate::{
     domain::{ConnectionForm, Message, State, Task},
 };
 
-use db_client_core::connections::{ConnectionList, ConnectionRepository, ConnectionType};
-use db_client_core::drivers::Driver;
+use db_client_core::{ConnectionList, ConnectionRepository, ConnectionType, Driver};
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;

@@ -1,4 +1,4 @@
-use db_client_core::connections::ConnectionType;
+use db_client_core::ConnectionType;
 use eframe::egui::{self, ComboBox, Id, Modal, TextEdit, Button};
 
 use crate::{

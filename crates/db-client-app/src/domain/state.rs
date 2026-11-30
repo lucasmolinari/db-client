@@ -1,4 +1,4 @@
-use db_client_core::connections::ConnectionList;
+use db_client_core::ConnectionList;
 
 use crate::domain::{AppModal, Loading, Message};
 

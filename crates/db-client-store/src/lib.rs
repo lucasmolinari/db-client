@@ -4,9 +4,7 @@ mod migration;
 use directories::ProjectDirs;
 pub use error::StoreError;
 
-use db_client_core::connections::{
-    ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType,
-};
+use db_client_core::{ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -190,7 +188,7 @@ fn connection_type_from_column(value: String) -> ConnectionType {
 #[cfg(test)]
 mod tests {
     use super::SQLiteConnectionRepository;
-    use db_client_core::connections::{
+    use db_client_core::{
         ConnectionPassword, ConnectionRecord, ConnectionRepository, ConnectionType,
     };
 

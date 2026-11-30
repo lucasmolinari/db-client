@@ -1,11 +1,3 @@
-use crate::connections::{ConnectionPassword, ConnectionRecord};
+mod driver;
 
-use std::future::Future;
-
-pub trait Driver {
-    type Error;
-    fn test(
-        connection: &ConnectionRecord,
-        password: ConnectionPassword,
-    ) -> impl Future<Output = Result<(), Self::Error>> + Send;
-}
+pub use driver::Driver;

@@ -152,7 +152,7 @@ impl App {
         self.spawn(ctx, Task::TestConnection, async move {
             let result = match connection.connection_type {
                 ConnectionType::PSQL => {
-                    db_client_drivers::PostgresDriver::test(&connection, password)
+                    test_driver_connection::<PostgresDriver>(&connection, password)
                         .await
                         .map_err(|err| err.to_string())
                 }
@@ -177,7 +177,10 @@ use crate::{
     domain::{ConnectionForm, Message, State, Task},
 };
 
-use db_client_core::{ConnectionList, ConnectionRepository, ConnectionType, Driver};
+use db_client_core::{
+    ConnectionList, ConnectionRepository, ConnectionType, test_driver_connection,
+};
+use db_client_drivers::PostgresDriver;
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;

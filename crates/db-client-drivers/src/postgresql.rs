@@ -1,18 +1,21 @@
 use std::time::Duration;
 
-use crate::error::DriverError;
+use crate::{CONNECT_TIMEOUT, error::DriverError};
 use db_client_core::{ConnectionPassword, ConnectionRecord, Driver};
 use tokio_postgres::{Config, NoTls};
 
-pub struct PostgresDriver {}
+pub struct PostgresDriver {
+    client: tokio_postgres::Client,
+    task: tokio::task::JoinHandle<Result<(), tokio_postgres::Error>>,
+}
 
 impl Driver for PostgresDriver {
     type Error = DriverError;
 
-    async fn test(
+    async fn connect(
         connection: &ConnectionRecord,
         password: ConnectionPassword,
-    ) -> Result<(), Self::Error> {
+    ) -> Result<Self, Self::Error> {
         let mut config = Config::new();
         config
             .host(&connection.host)
@@ -24,14 +27,22 @@ impl Driver for PostgresDriver {
             config.password(pswd);
         }
 
-        tokio::time::timeout(Duration::from_secs(10), async {
-            let (client, conn) = config.connect(NoTls).await?;
-            let task = tokio::spawn(conn);
-            client.simple_query("SELECT 1").await?;
-            task.abort();
-            Ok::<(), DriverError>(())
-        })
-        .await
-        .map_err(|_| DriverError::Timeout)?
+        let (client, conn) = tokio::time::timeout(CONNECT_TIMEOUT, { config.connect(NoTls) })
+            .await
+            .map_err(|_| DriverError::Timeout)??;
+        let task = tokio::spawn(conn);
+
+        Ok(Self { client, task })
+    }
+
+    async fn ping(&self) -> Result<(), Self::Error> {
+        self.client.simple_query("SELECT 1").await?;
+        Ok(())
+    }
+}
+
+impl Drop for PostgresDriver {
+    fn drop(&mut self) {
+        self.task.abort();
     }
 }

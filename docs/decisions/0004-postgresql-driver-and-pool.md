@@ -1,7 +1,9 @@
-# Use tokio-postgres and deadpool-postgres
+# Use tokio-postgres without a connection pool
 
 Status: accepted
 
-The PostgreSQL implementation uses `tokio-postgres` for physical sessions and `deadpool-postgres` for a small browsing pool. Query editors use dedicated `tokio-postgres` sessions rather than pooled connections so transaction and session state remain stable; `CancelToken` provides server-side query cancellation. SQLx, synchronous `postgres`, and a custom pool were rejected because the DBMS boundary permits engine-specific drivers and PostgreSQL session behavior matters more than one driver API across DBMSs.
+The PostgreSQL implementation uses `tokio-postgres` directly, with one `PostgresDriver` value owning the live `Client` and spawned connection task. `CancelToken` provides server-side query cancellation.
 
-`db-client-drivers` owns one Tokio multi-thread runtime with two worker threads for all DBMS drivers. The frontend and core remain independent of runtime management.
+`deadpool-postgres`, SQLx, and synchronous `postgres` were rejected: a desktop client opens one live connection per connected database rather than multiplexing many concurrent request handlers, so connection pooling adds indirection around session state and cancellation without benefit.
+
+[0007](0007-app-owns-tokio-runtime.md) amends the runtime ownership in this record so `db-client-app` owns the Tokio runtime.

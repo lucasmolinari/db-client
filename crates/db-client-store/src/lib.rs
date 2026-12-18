@@ -15,7 +15,7 @@ pub struct SQLiteConnectionRepository {
 
 impl SQLiteConnectionRepository {
     pub fn open() -> Result<Self, StoreError> {
-        let dirs = ProjectDirs::from("", "", "db-client").ok_or_else(|| {
+        let dirs = ProjectDirs::from("", "", "mosaic").ok_or_else(|| {
             std::io::Error::other("could not determine application data directory")
         })?;
         let directory = dirs.data_local_dir();
@@ -28,7 +28,7 @@ impl SQLiteConnectionRepository {
 
         Ok(Self {
             db,
-            credential_service: "db-client".to_string(),
+            credential_service: "mosaic".to_string(),
         })
     }
 
@@ -37,7 +37,7 @@ impl SQLiteConnectionRepository {
         migration::migrate(&mut db)?;
 
         static COUNTER: AtomicUsize = AtomicUsize::new(0);
-        let credential_service = format!("db-client-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
+        let credential_service = format!("mosaic-{}", COUNTER.fetch_add(1, Ordering::Relaxed));
 
         Ok(Self {
             db,

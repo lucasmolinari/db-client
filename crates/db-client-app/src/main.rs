@@ -7,7 +7,7 @@ use app::App;
 
 fn main() -> eframe::Result {
     eframe::run_native(
-        "db client",
+        "Mosaic",
         eframe::NativeOptions::default(),
         Box::new(|_| Ok(Box::new(App::new()?))),
     )

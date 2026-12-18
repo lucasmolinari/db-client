@@ -41,16 +41,51 @@ impl Driver for PostgresDriver {
     }
 
     async fn list_catalog(&self) -> Result<Vec<CatalogNode>, Self::Error> {
-        let schemas = self.schemas().await?;
-        let mut nodes = Vec::with_capacity(schemas.len());
-        // TODO: load all tables in one catalog query instead of one per schema
-        for name in schemas {
-            let tables = self.tables(&name).await?;
-            nodes.push(CatalogNode::Branch {
-                name,
-                children: tables.into_iter().map(CatalogNode::Table).collect(),
-            })
+        let query = "
+            SELECT n.nspname, c.relname, c.relkind::text
+            FROM pg_catalog.pg_namespace n
+            LEFT JOIN pg_catalog.pg_class c
+              ON c.relnamespace = n.oid
+             AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+            WHERE n.nspname NOT IN ('pg_toast')
+              AND n.nspname NOT LIKE 'pg_temp_%'
+              AND n.nspname NOT LIKE 'pg_toast_temp_%'
+            ORDER BY n.nspname, c.relname
+        ";
+        let rows = self.client.query(query, &[]).await?;
+
+        let mut nodes: Vec<CatalogNode> = Vec::new();
+        for row in rows {
+            let schema: String = row.get(0);
+            let new_schema = match nodes.last() {
+                Some(CatalogNode::Branch { name, .. }) => name != &schema,
+                _ => true,
+            };
+            if new_schema {
+                nodes.push(CatalogNode::Branch {
+                    name: schema.clone(),
+                    children: Vec::new(),
+                });
+            }
+            if let (Some(name), Some(kind)) = (
+                row.get::<_, Option<String>>(1),
+                row.get::<_, Option<String>>(2),
+            ) {
+                let table = TableInfo {
+                    schema,
+                    name,
+                    kind: if matches!(kind.as_str(), "r" | "p") {
+                        db_client_core::TableKind::Table
+                    } else {
+                        db_client_core::TableKind::Other
+                    },
+                };
+                if let Some(CatalogNode::Branch { children, .. }) = nodes.last_mut() {
+                    children.push(CatalogNode::Table(table));
+                }
+            }
         }
+
         Ok(nodes)
     }
 }

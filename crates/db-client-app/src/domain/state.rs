@@ -1,10 +1,14 @@
+use std::collections::HashMap;
+
 use db_client_core::ConnectionList;
+use db_client_drivers::OpenConnection;
 
 use crate::domain::{AppModal, Loading, Message};
 
 pub(crate) struct State {
     pub(crate) sidebar_expanded: bool,
     pub(crate) connections: ConnectionList,
+    pub(crate) open_connections: HashMap<i64, OpenConnection>,
     pub(crate) modal: Option<AppModal>,
     pub(crate) error: Option<String>,    // used in error modal
     pub(crate) message: Option<Message>, // used as feedback to user actions
@@ -16,6 +20,7 @@ impl Default for State {
         Self {
             sidebar_expanded: true,
             connections: ConnectionList::default(),
+            open_connections: HashMap::default(),
             modal: None,
             error: None,
             message: None,

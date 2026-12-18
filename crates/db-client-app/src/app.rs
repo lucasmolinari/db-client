@@ -4,7 +4,6 @@ pub(crate) struct App {
     commands: Commands,
     command_rx: Receiver<Command>,
     runtime: tokio::runtime::Runtime,
-    open_connections: HashMap<i64, OpenConnection>,
 }
 
 impl App {
@@ -28,7 +27,6 @@ impl App {
             commands,
             command_rx,
             runtime,
-            open_connections: HashMap::default(),
         })
     }
 
@@ -60,7 +58,7 @@ impl App {
             Command::Connected(id, result) => {
                 match result {
                     Ok(c) => {
-                        self.open_connections.insert(id, c);
+                        self.state.open_connections.insert(id, c);
                     }
                     Err(err) => self.state.error = Some(err),
                 }
@@ -157,8 +155,8 @@ impl App {
         if self.state.loading.is(Task::Connect(id)) {
             return Ok(());
         }
-        if self.open_connections.contains_key(&id) {
-            self.open_connections.remove(&id);
+        if self.state.open_connections.contains_key(&id) {
+            self.state.open_connections.remove(&id);
         }
 
         let connection = match self.state.connections.get(id).cloned() {
@@ -224,7 +222,4 @@ use db_client_drivers::{OpenConnection, PostgresDriver};
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;
-use std::{
-    collections::HashMap,
-    sync::{Arc, mpsc::Receiver},
-};
+use std::sync::{Arc, mpsc::Receiver};

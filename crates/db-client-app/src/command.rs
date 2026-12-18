@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use db_client_core::CatalogNode;
+use db_client_core::{CatalogNode, ConnectionRecord};
 use db_client_drivers::OpenConnection;
 
 use crate::domain::{AppModal, ConnectionForm, Message, Task};
@@ -10,6 +10,7 @@ pub(crate) enum Command {
     CloseModal,
     DismissError,
     RefreshConnections,
+    ConnectionsLoaded(Result<Vec<ConnectionRecord>, String>),
     SaveConnection(ConnectionForm),
     UpdateConnection(ConnectionForm),
     DeleteConnection(i64),

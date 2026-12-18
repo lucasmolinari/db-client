@@ -45,7 +45,9 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         )));
                     }
 
-                    if ui
+                    if state.loading.is(Task::LoadConnections) {
+                        let _ = ui.add(egui::Spinner::new().size(14.0).color(roles.fg_muted));
+                    } else if ui
                         .button("⟳")
                         .on_hover_text("Refresh connections")
                         .clicked()

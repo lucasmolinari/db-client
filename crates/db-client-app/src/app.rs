@@ -1,5 +1,5 @@
 pub(crate) struct App {
-    config_repository: SQLiteConnectionRepository,
+    config_repository: Arc<Mutex<SQLiteConnectionRepository>>,
     state: State,
     commands: Commands,
     command_rx: Receiver<Command>,
@@ -8,8 +8,9 @@ pub(crate) struct App {
 
 impl App {
     pub(crate) fn new() -> anyhow::Result<Self> {
-        let config_repository = SQLiteConnectionRepository::open()?;
-        let connections = config_repository.list()?;
+        let repository = SQLiteConnectionRepository::open()?;
+        let connections = repository.list()?;
+        let config_repository = Arc::new(Mutex::new(repository));
         let state = State {
             connections: ConnectionList::new(connections),
             ..State::default()
@@ -46,7 +47,11 @@ impl App {
                 ctx.request_repaint();
             }
 
-            Command::RefreshConnections => self.do_refresh_connections()?,
+            Command::RefreshConnections => self.do_load_connections(ctx)?,
+            Command::ConnectionsLoaded(result) => match result {
+                Ok(connections) => self.state.connections.loaded(connections),
+                Err(error) => self.state.error = Some(error),
+            },
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
             Command::UpdateConnection(connection_form) => {
                 self.do_update_connection(connection_form)?
@@ -122,10 +127,34 @@ impl App {
         }
     }
 
+    fn repository(
+        &self,
+    ) -> anyhow::Result<std::sync::MutexGuard<'_, SQLiteConnectionRepository>> {
+        self.config_repository
+            .lock()
+            .map_err(|_| anyhow::anyhow!("connection repository lock poisoned"))
+    }
+
+    fn do_load_connections(&mut self, ctx: &egui::Context) -> anyhow::Result<()> {
+        if self.state.loading.is(Task::LoadConnections) {
+            return Ok(());
+        }
+
+        let repository = self.config_repository.clone();
+        self.spawn(ctx, Task::LoadConnections, async move {
+            let result = repository
+                .lock()
+                .map_err(|_| "connection repository lock poisoned".to_string())
+                .and_then(|repository| repository.list().map_err(|error| error.to_string()));
+            Command::ConnectionsLoaded(result)
+        });
+
+        Ok(())
+    }
+
     fn do_refresh_connections(&mut self) -> anyhow::Result<()> {
-        self.state
-            .connections
-            .loaded(self.config_repository.list()?);
+        let connections = self.repository()?.list()?;
+        self.state.connections.loaded(connections);
         Ok(())
     }
 
@@ -137,7 +166,7 @@ impl App {
 
         let (connection, password) = form.to_connection();
 
-        self.config_repository.insert(connection, password)?;
+        self.repository()?.insert(connection, password)?;
         self.state.message = None;
         self.state.modal = None;
 
@@ -152,7 +181,7 @@ impl App {
 
         let (connection, password) = form.to_connection();
 
-        self.config_repository.update(connection, password)?;
+        self.repository()?.update(connection, password)?;
         self.state.message = None;
         self.state.modal = None;
 
@@ -160,7 +189,7 @@ impl App {
     }
 
     fn do_delete_connection(&mut self, id: i64) -> anyhow::Result<()> {
-        self.config_repository.delete(id)?;
+        self.repository()?.delete(id)?;
         self.do_refresh_connections()
     }
 
@@ -174,9 +203,9 @@ impl App {
 
         let connection = match self.state.connections.get(id).cloned() {
             Some(c) => c,
-            None => self.config_repository.get(id)?,
+            None => self.repository()?.get(id)?,
         };
-        let password = self.config_repository.get_password(id)?;
+        let password = self.repository()?.get_password(id)?;
 
         self.spawn(ctx, Task::Connect(id), async move {
             let result = match connection.connection_type {
@@ -255,4 +284,4 @@ use db_client_drivers::{OpenConnection, PostgresDriver};
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;
-use std::sync::{Arc, mpsc::Receiver};
+use std::sync::{Arc, Mutex, mpsc::Receiver};

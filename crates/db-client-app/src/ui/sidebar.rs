@@ -72,6 +72,8 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         let indicator_color =
                             Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
                         let is_connected = state.open_connections.contains_key(&conn.id);
+                        let connecting = state.loading.is(Task::Connect(conn.id));
+                        let loading_catalog = state.loading.is(Task::LoadCatalog(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };
                         let catalog = state.catalogs.get(&conn.id);
 
@@ -81,7 +83,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                                 ui.make_persistent_id(("connection", conn.id)),
                                 false,
                             );
-                        if !is_connected && !state.loading.is(Task::Connect(conn.id)) {
+                        if !is_connected && !connecting {
                             collapsing.set_open(false);
                         }
 
@@ -129,6 +131,17 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                                         rect.center().y - galley.size().y * 0.5,
                                     );
                                     ui.painter().galley(text_pos, galley, roles.fg);
+
+                                    if connecting || loading_catalog {
+                                        let spinner_rect = egui::Rect::from_center_size(
+                                            egui::pos2(rect.right() - 16.0, rect.center().y),
+                                            Vec2::splat(12.0),
+                                        );
+                                        egui::Spinner::new()
+                                            .size(12.0)
+                                            .color(roles.fg_muted)
+                                            .paint_at(ui, spinner_rect);
+                                    }
                                 }
 
                                 if response.double_clicked() {

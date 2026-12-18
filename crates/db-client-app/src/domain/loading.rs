@@ -1,10 +1,6 @@
 use std::collections::HashSet;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
-pub(crate) enum Task {
-    TestConnection,
-    Connect(i64),
-}
+use crate::domain::Task;
 
 #[derive(Default)]
 pub(crate) struct Loading(HashSet<Task>);

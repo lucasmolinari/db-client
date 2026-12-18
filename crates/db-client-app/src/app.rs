@@ -54,14 +54,15 @@ impl App {
             },
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
             Command::UpdateConnection(connection_form) => {
+                let id = connection_form.id;
+                self.do_update_connection(connection_form)?;
+
                 // refresh connection
-                if let Some(id) = connection_form.id
+                if let Some(id) = id
                     && self.state.open_connections.remove(&id).is_some()
                 {
                     self.do_connect(ctx, id)?;
                 }
-
-                self.do_update_connection(connection_form)?;
             }
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),

@@ -1,9 +1,11 @@
-use super::{connection_modal, error_modal, sidebar};
+use super::{connection_modal, error_modal, sidebar, theme};
 use crate::command::Commands;
 use crate::domain::{AppModal, State};
-use eframe::egui;
+use eframe::egui::{self, CornerRadius, Frame, RichText, Vec2};
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
+    let roles = theme::roles(ui.ctx());
+
     sidebar::show(ui, state, commands);
 
     if let Some(modal) = &mut state.modal {
@@ -22,5 +24,32 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
         error_modal::show(ui.ctx(), error, commands);
     }
 
-    egui::CentralPanel::default().show(ui, |ui| ui.heading("workspace"));
+    egui::CentralPanel::default()
+        .frame(Frame::central_panel(ui.style()).fill(roles.bg))
+        .show(ui, |ui| {
+            ui.centered_and_justified(|ui| {
+                ui.vertical_centered(|ui| {
+                    let available_height = ui.available_height();
+                    ui.add_space((available_height * 0.38).max(0.0));
+
+                    let (accent_rect, _) =
+                        ui.allocate_exact_size(Vec2::new(28.0, 4.0), egui::Sense::hover());
+                    ui.painter().rect_filled(
+                        accent_rect,
+                        CornerRadius::same(2),
+                        roles.highlight,
+                    );
+
+                    ui.add_space(10.0);
+                    ui.heading("Workspace");
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(
+                            "Select a saved connection from the sidebar or create a new one.",
+                        )
+                        .color(roles.fg_muted),
+                    );
+                });
+            });
+        });
 }

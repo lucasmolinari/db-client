@@ -1,12 +1,21 @@
-use eframe::egui::{self, Button, Color32};
+use eframe::egui::{self, Color32, CornerRadius, Frame, Sense, Stroke, Vec2};
 
+use super::theme;
 use crate::command::{Command, Commands};
 use crate::domain::{AppModal, ConnectionForm, State};
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
+    let roles = theme::roles(ui.ctx());
+
     egui::Panel::left("sidebar")
         .resizable(true)
         .max_size(400.0)
+        .frame(
+            Frame::side_top_panel(ui.style())
+                .fill(roles.panel)
+                .inner_margin(egui::Margin::same(12))
+                .stroke(Stroke::new(1.0, roles.border)),
+        )
         .show_collapsible(ui, &mut state.sidebar_expanded, |ui| {
             ui.horizontal(|ui| {
                 ui.heading("Connections");
@@ -31,12 +40,38 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
             ui.separator();
 
             for conn in state.connections.all() {
-                let color = Color32::from_hex(&conn.color).unwrap_or(Color32::GRAY);
-
-                let response = ui.add_sized(
-                    [ui.available_width(), 32.],
-                    Button::new(&conn.name).fill(color.gamma_multiply(0.2)),
+                let indicator_color = Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
+                let (rect, response) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width(), 32.0),
+                    Sense::click(),
                 );
+
+                if ui.is_rect_visible(rect) {
+                    let bg = if response.hovered() {
+                        roles.hover
+                    } else {
+                        Color32::TRANSPARENT
+                    };
+                    ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
+
+                    let dot_rect = egui::Rect::from_center_size(
+                        egui::pos2(rect.left() + 14.0, rect.center().y),
+                        Vec2::splat(8.0),
+                    );
+                    ui.painter()
+                        .rect_filled(dot_rect, CornerRadius::same(2), indicator_color);
+
+                    let galley = ui.painter().layout_no_wrap(
+                        conn.name.clone(),
+                        egui::TextStyle::Monospace.resolve(ui.style()),
+                        roles.fg,
+                    );
+                    let text_pos = egui::pos2(
+                        dot_rect.right() + 8.0,
+                        rect.center().y - galley.size().y * 0.5,
+                    );
+                    ui.painter().galley(text_pos, galley, roles.fg);
+                }
 
                 if response.double_clicked() {
                     commands.send(Command::ViewConnection(conn.id));

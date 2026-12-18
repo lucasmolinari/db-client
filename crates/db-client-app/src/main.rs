@@ -9,6 +9,9 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Mosaic",
         eframe::NativeOptions::default(),
-        Box::new(|_| Ok(Box::new(App::new()?))),
+        Box::new(|cc| {
+            ui::theme::apply(&cc.egui_ctx);
+            Ok(Box::new(App::new()?))
+        }),
     )
 }

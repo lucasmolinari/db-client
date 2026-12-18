@@ -33,11 +33,12 @@ impl Message {
         }
     }
 
-    pub(crate) fn color(&self) -> egui::Color32 {
+    pub(crate) fn color(&self, ctx: &egui::Context) -> egui::Color32 {
+        let roles = crate::ui::theme::roles(ctx);
         match self.level {
-            MessageLevel::Success => egui::Color32::LIGHT_GREEN,
-            MessageLevel::Warning => egui::Color32::YELLOW,
-            MessageLevel::Error => egui::Color32::LIGHT_RED,
+            MessageLevel::Success => roles.success,
+            MessageLevel::Warning => roles.warning,
+            MessageLevel::Error => roles.error,
         }
     }
 }

@@ -54,7 +54,14 @@ impl App {
             },
             Command::SaveConnection(connection_form) => self.do_save_connection(connection_form)?,
             Command::UpdateConnection(connection_form) => {
-                self.do_update_connection(connection_form)?
+                // refresh connection
+                if let Some(id) = connection_form.id
+                    && self.state.open_connections.remove(&id).is_some()
+                {
+                    self.do_connect(ctx, id)?;
+                }
+
+                self.do_update_connection(connection_form)?;
             }
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
@@ -127,9 +134,7 @@ impl App {
         }
     }
 
-    fn repository(
-        &self,
-    ) -> anyhow::Result<std::sync::MutexGuard<'_, SQLiteConnectionRepository>> {
+    fn repository(&self) -> anyhow::Result<std::sync::MutexGuard<'_, SQLiteConnectionRepository>> {
         self.config_repository
             .lock()
             .map_err(|_| anyhow::anyhow!("connection repository lock poisoned"))

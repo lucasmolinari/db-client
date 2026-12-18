@@ -9,6 +9,8 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
     egui::Panel::left("sidebar")
         .resizable(true)
+        .default_size(260.0)
+        .min_size(160.0)
         .max_size(400.0)
         .frame(
             Frame::side_top_panel(ui.style())
@@ -18,8 +20,6 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
         )
         .show_collapsible(ui, &mut state.sidebar_expanded, |ui| {
             ui.horizontal(|ui| {
-                ui.heading("Connections");
-
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.button("+").on_hover_text("New connection").clicked() {
                         commands.send(Command::OpenModal(AppModal::Connection(
@@ -34,6 +34,13 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     {
                         commands.send(Command::RefreshConnections);
                     }
+
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.add(
+                            egui::Label::new(egui::RichText::new("Connections").heading())
+                                .truncate(),
+                        );
+                    });
                 });
             });
 
@@ -41,10 +48,8 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
             for conn in state.connections.all() {
                 let indicator_color = Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
-                let (rect, response) = ui.allocate_exact_size(
-                    Vec2::new(ui.available_width(), 32.0),
-                    Sense::click(),
-                );
+                let (rect, response) =
+                    ui.allocate_exact_size(Vec2::new(ui.available_width(), 32.0), Sense::click());
 
                 if ui.is_rect_visible(rect) {
                     let bg = if response.hovered() {

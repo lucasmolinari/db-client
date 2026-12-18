@@ -26,7 +26,7 @@ impl std::str::FromStr for ConnectionType {
     }
 }
 
-#[derive(Default, Debug, PartialEq, Eq)]
+#[derive(Default, Debug, PartialEq, Eq, Clone)]
 pub struct ConnectionRecord {
     pub id: i64,
     pub name: String,
@@ -38,9 +38,8 @@ pub struct ConnectionRecord {
     pub connection_type: ConnectionType,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ConnectionList {
-    // TODO:  convert from vec to hashmap
     connections: Vec<ConnectionRecord>,
 }
 

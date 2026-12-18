@@ -161,8 +161,10 @@ impl App {
             self.open_connections.remove(&id);
         }
 
-        // TODO: for now we are querying the connection. we will get from state when converted to hashmap later
-        let connection = self.config_repository.get(id)?;
+        let connection = match self.state.connections.get(id).cloned() {
+            Some(c) => c,
+            None => self.config_repository.get(id)?,
+        };
         let password = self.config_repository.get_password(id)?;
 
         self.spawn(ctx, Task::Connect(id), async move {

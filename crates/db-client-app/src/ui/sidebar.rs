@@ -82,8 +82,21 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     commands.send(Command::Connect(conn.id));
                 }
 
+                let is_connected = state.open_connections.contains_key(&conn.id);
+                let connect_message = if is_connected { "Reconnect" } else { "Connect" };
+
                 response.context_menu(|ui| {
                     ui.set_min_width(180.);
+
+                    if ui.button(connect_message).clicked() {
+                        commands.send(Command::Connect(conn.id));
+                        ui.close();
+                    }
+
+                    if is_connected && ui.button("Disconnect").clicked() {
+                        commands.send(Command::Disconnect(conn.id));
+                        ui.close();
+                    }
 
                     if ui.button("Edit").clicked() {
                         commands.send(Command::OpenModal(AppModal::Connection(
@@ -91,6 +104,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         )));
                         ui.close();
                     }
+
                     if ui.button("Delete").clicked() {
                         commands.send(Command::DeleteConnection(conn.id));
                         ui.close();

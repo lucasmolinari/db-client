@@ -64,6 +64,11 @@ impl App {
                 }
                 ctx.request_repaint();
             }
+            Command::Disconnect(id) => {
+                dbg!(&self.state.open_connections);
+                self.state.open_connections.remove(&id);
+                dbg!(&self.state.open_connections);
+            }
             Command::TestConnection(connection_form) => {
                 self.state.message = None;
                 self.do_test_connection(ctx, connection_form)?;

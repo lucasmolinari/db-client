@@ -14,6 +14,7 @@ pub(crate) enum Command {
     DeleteConnection(i64),
     ViewConnection(i64),
     Connect(i64),
+    Disconnect(i64),
     Connected(i64, Result<OpenConnection, String>),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),

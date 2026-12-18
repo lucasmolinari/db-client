@@ -15,7 +15,7 @@ This file tracks implementation status. Feature documents describe intended beha
 - Complete: define crate responsibilities and dependency rules in each crate README.
 - Complete: approve the minimal foundation dependency set.
 - Next: establish SQLite-backed local application persistence.
-- Centralize the `DB Client` display name.
+- Centralize the `Mosaic` display name.
 - Establish the headless core command and state boundary.
 
 ## First usable milestone — planned
@@ -27,7 +27,7 @@ This file tracks implementation status. Feature documents describe intended beha
 - Read-only table datagrid with Search and pagination.
 - Query editors with dedicated sessions, selection-or-editor execution, one result per statement, cancellation, and result limits.
 - Restore item tabs and query-editor SQL when a connection reopens.
-- Light and dark coffee-toned themes.
+- Light and dark Mosaic themes (Paper and Ink).
 
 ## Row inspection and editing — planned
 

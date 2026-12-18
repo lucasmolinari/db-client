@@ -17,7 +17,7 @@ Each connection retains its open item tabs when closed. Reopening it restores th
 
 ## Visual reference
 
-[latte-db-client-v2.html](../../latte-db-client-v2.html) is a visual reference, not a specification. The project owner reviews every egui rendering and interaction before it is complete.
+See [product visual language](../../brand/docs/05-product-visual-language.md) and [applications](../../brand/docs/07-applications.md) for visual direction. The project owner reviews every egui rendering and interaction before it is complete.
 
 ## Planned code
 

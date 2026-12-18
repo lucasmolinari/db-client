@@ -1,0 +1,34 @@
+:root {
+  --mosaic-red: #E23A2E;
+  --mosaic-yellow: #F5C518;
+  --mosaic-blue: #2456E6;
+  --mosaic-green: #1E9E6A;
+  --mosaic-pink: #E85D8A;
+  --mosaic-purple: #6C4BD8;
+  --mosaic-paper: #F4EFE4;
+  --mosaic-ink: #161616;
+  --mosaic-gray: #6B655B;
+
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --leading-body: 1.5;
+  --leading-code: 1.25;
+
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+
+  --bg: var(--mosaic-paper);
+  --fg: var(--mosaic-ink);
+  --fg-muted: var(--mosaic-gray);
+  --accent-action: var(--mosaic-red);
+  --accent-highlight: var(--mosaic-yellow);
+  --accent-info: var(--mosaic-blue);
+  --accent-success: var(--mosaic-green);
+}
+
+[data-theme="dark"] {
+  --bg: var(--mosaic-ink);
+  --fg: var(--mosaic-paper);
+}

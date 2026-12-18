@@ -1,6 +1,6 @@
-# DB Client — Design Philosophy
+# Mosaic — Design Philosophy
 
-DB Client is a native database client. PostgreSQL is the first supported DBMS; MySQL and SQLite are planned. This document describes how the application should feel and why.
+Mosaic is a native database client. PostgreSQL is the first supported DBMS; MySQL and SQLite are planned. This document describes how the application should feel and why, alongside the Mosaic brand guidelines in [brand/](brand/README.md).
 
 ## The idea
 
@@ -18,26 +18,28 @@ A database client is somewhere you spend hours. It should feel like a good café
 
 ## Color
 
-Coffee is the identity. The palette comes from the drink: espresso for text, roast for accents, milk and latte for surfaces, crema for selection.
+The workspace is neutral (Paper for light mode, Ink for dark mode). Color carries meaning, not decoration. See [brand/docs/02-color.md](brand/docs/02-color.md) and [brand/tokens/](brand/tokens/tokens.json) for the full palette and tokens.
 
 - Never pure black and never pure white. Both are harsh for long sessions.
-- Light mode is warm and creamy. Dark mode is deep roast, not neutral gray.
-- Contrast is low in chrome and high in data.
+- Light mode uses Paper surfaces; dark mode uses Ink surfaces, with Warm Gray for secondary text and rules.
+- Contrast is at least 4.5:1 for normal text and 3:1 for large text and UI components.
 - Color carries meaning, not decoration:
-  - one warm accent for selection, focus and primary action
-  - amber for primary keys
-  - a cool blue for foreign keys, so relationships read as "links" against the warm base
-  - a muted red-brown for rows marked for deletion
-  - a soft green for newly created rows
-- Colors are defined once, by role, in the theme. Components ask for a role, never a raw value.
+  - Mosaic Red sparsely for the primary action, active connection, or critical alert
+  - Signal Yellow for highlights, badges, and empty-state accents (never a long-form text background)
+  - Mosaic Blue for links, selection, focus rings, and informational states
+  - Success Green for success, connected, and saved states
+  - Studio Pink and Studio Purple are illustrative accents only and never appear in product UI chrome
+- Color is never the only signal. Pair it with an icon, label, or text state.
+- Colors are defined once, by role, in the theme from `brand/tokens/`. Components ask for a role, never a raw hex value.
 - The app follows the system light or dark setting.
 
 ## Typography
 
-- Three voices, each with one job: a serif for titles and prose, a system sans for controls, and a monospace for anything that is data or code.
+- Three voices, each with one job ([brand/docs/03-typography.md](brand/docs/03-typography.md)): Space Grotesk for display and major headings, Inter for interface and prose, and JetBrains Mono for SQL, identifiers, values, file paths, and data cells.
 - If it is something the person could copy into a query, it is monospace.
 - Small sizes, generous spacing. Density comes from tight rows, not tiny text.
 - Hierarchy comes from weight and color before size.
+- Sentence case for UI labels; uppercase only for compact metadata.
 
 ## Shape and surface
 

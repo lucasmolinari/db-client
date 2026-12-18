@@ -1,12 +1,12 @@
-# DB Client Glossary
+# Mosaic Glossary
 
 Canonical language for product behavior, documentation, code, and conversation.
 
 ## Product
 
-**DB Client**:
-The working product name for the native desktop database client.
-_Avoid_: Latte
+**Mosaic**:
+The native desktop database client.
+_Avoid_: DB Client, Latte
 _Docs_: [README.md](README.md)
 
 **DBMS**:

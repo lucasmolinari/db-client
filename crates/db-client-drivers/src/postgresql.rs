@@ -94,3 +94,11 @@ impl Drop for PostgresDriver {
         self.task.abort();
     }
 }
+impl std::fmt::Debug for PostgresDriver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PostgresDriver")
+            .field("closed", &self.client.is_closed())
+            .field("task", &self.task)
+            .finish_non_exhaustive()
+    }
+}

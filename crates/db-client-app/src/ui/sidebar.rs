@@ -79,7 +79,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                 }
 
                 if response.double_clicked() {
-                    commands.send(Command::ViewConnection(conn.id));
+                    commands.send(Command::Connect(conn.id));
                 }
 
                 response.context_menu(|ui| {

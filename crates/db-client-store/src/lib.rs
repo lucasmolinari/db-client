@@ -179,6 +179,14 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 other => other.into(),
             })
     }
+
+    fn get_password(&self, id: i64) -> Result<ConnectionPassword, Self::Error> {
+        match keyring_entry(&self.credential_service, id)?.get_password() {
+            Ok(p) => Ok(ConnectionPassword::new(p)),
+            Err(keyring::Error::NoEntry) => Ok(ConnectionPassword::none()),
+            Err(err) => Err(err.into()),
+        }
+    }
 }
 
 fn connection_type_from_column(value: String) -> ConnectionType {

@@ -4,6 +4,7 @@ pub(crate) struct App {
     commands: Commands,
     command_rx: Receiver<Command>,
     runtime: tokio::runtime::Runtime,
+    open_connections: HashMap<i64, OpenConnection>,
 }
 
 impl App {
@@ -27,6 +28,7 @@ impl App {
             commands,
             command_rx,
             runtime,
+            open_connections: HashMap::default(),
         })
     }
 
@@ -54,6 +56,16 @@ impl App {
             Command::DeleteConnection(id) => self.do_delete_connection(id)?,
             Command::ViewConnection(_id) => todo!("probably will be rendered in the workspace"),
 
+            Command::Connect(id) => self.do_connect(ctx, id)?,
+            Command::Connected(id, result) => {
+                match result {
+                    Ok(c) => {
+                        self.open_connections.insert(id, c);
+                    }
+                    Err(err) => self.state.error = Some(err),
+                }
+                ctx.request_repaint();
+            }
             Command::TestConnection(connection_form) => {
                 self.state.message = None;
                 self.do_test_connection(ctx, connection_form)?;
@@ -141,6 +153,32 @@ impl App {
         self.do_refresh_connections()
     }
 
+    fn do_connect(&mut self, ctx: &egui::Context, id: i64) -> anyhow::Result<()> {
+        if self.state.loading.is(Task::Connect(id)) {
+            return Ok(());
+        }
+        if self.open_connections.contains_key(&id) {
+            self.open_connections.remove(&id);
+        }
+
+        // TODO: for now we are querying the connection. we will get from state when converted to hashmap later
+        let connection = self.config_repository.get(id)?;
+        let password = self.config_repository.get_password(id)?;
+
+        self.spawn(ctx, Task::Connect(id), async move {
+            let result = match connection.connection_type {
+                ConnectionType::PSQL => PostgresDriver::connect(&connection, password)
+                    .await
+                    .map(|d| OpenConnection::Postgres(Arc::new(d)))
+                    .map_err(|e| e.to_string()),
+                ConnectionType::Unknown => Err("Uknown connection type".to_string()),
+            };
+            Command::Connected(id, result)
+        });
+
+        Ok(())
+    }
+
     fn do_test_connection(
         &mut self,
         ctx: &egui::Context,
@@ -178,10 +216,13 @@ use crate::{
 };
 
 use db_client_core::{
-    ConnectionList, ConnectionRepository, ConnectionType, test_driver_connection,
+    ConnectionList, ConnectionRepository, ConnectionType, Driver, test_driver_connection,
 };
-use db_client_drivers::PostgresDriver;
+use db_client_drivers::{OpenConnection, PostgresDriver};
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;
-use std::sync::mpsc::Receiver;
+use std::{
+    collections::HashMap,
+    sync::{Arc, mpsc::Receiver},
+};

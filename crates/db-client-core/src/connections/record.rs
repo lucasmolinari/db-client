@@ -40,6 +40,7 @@ pub struct ConnectionRecord {
 
 #[derive(Default)]
 pub struct ConnectionList {
+    // TODO:  convert from vec to hashmap
     connections: Vec<ConnectionRecord>,
 }
 

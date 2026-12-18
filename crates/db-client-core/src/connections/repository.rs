@@ -20,4 +20,6 @@ pub trait ConnectionRepository {
     fn delete(&mut self, id: i64) -> Result<(), Self::Error>;
 
     fn get(&self, id: i64) -> Result<ConnectionRecord, Self::Error>;
+
+    fn get_password(&self, id: i64) -> Result<ConnectionPassword, Self::Error>;
 }

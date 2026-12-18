@@ -1,5 +1,7 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
+use db_client_drivers::OpenConnection;
+
 use crate::domain::{AppModal, ConnectionForm, Message, Task};
 
 pub(crate) enum Command {
@@ -11,6 +13,8 @@ pub(crate) enum Command {
     UpdateConnection(ConnectionForm),
     DeleteConnection(i64),
     ViewConnection(i64),
+    Connect(i64),
+    Connected(i64, Result<OpenConnection, String>),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
     SetMessage(Option<Message>),

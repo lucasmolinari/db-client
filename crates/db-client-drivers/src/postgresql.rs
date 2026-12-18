@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::{CONNECT_TIMEOUT, error::DriverError};
-use db_client_core::{ConnectionPassword, ConnectionRecord, Driver, TableInfo};
+use db_client_core::{CatalogNode, ConnectionPassword, ConnectionRecord, Driver, TableInfo};
 use tokio_postgres::{Config, NoTls};
 
 pub struct PostgresDriver {
@@ -40,11 +40,27 @@ impl Driver for PostgresDriver {
         Ok(())
     }
 
-    async fn list_schemas(&self) -> Result<Vec<String>, Self::Error> {
+    async fn list_catalog(&self) -> Result<Vec<CatalogNode>, Self::Error> {
+        let schemas = self.schemas().await?;
+        let mut nodes = Vec::with_capacity(schemas.len());
+        // TODO: load all tables in one catalog query instead of one per schema
+        for name in schemas {
+            let tables = self.tables(&name).await?;
+            nodes.push(CatalogNode::Branch {
+                name,
+                children: tables.into_iter().map(CatalogNode::Table).collect(),
+            })
+        }
+        Ok(nodes)
+    }
+}
+
+impl PostgresDriver {
+    async fn schemas(&self) -> Result<Vec<String>, DriverError> {
         let query = "
             SELECT nspname
             FROM pg_catalog.pg_namespace
-            WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+            WHERE nspname NOT IN ('pg_toast')
               AND nspname NOT LIKE 'pg_temp_%'
               AND nspname NOT LIKE 'pg_toast_temp_%'
             ORDER BY nspname
@@ -60,7 +76,7 @@ impl Driver for PostgresDriver {
         Ok(schemas)
     }
 
-    async fn list_tables(&self, schema: &str) -> Result<Vec<TableInfo>, Self::Error> {
+    async fn tables(&self, schema: &str) -> Result<Vec<TableInfo>, DriverError> {
         let query = "
             SELECT c.relname, c.relkind::text
             FROM pg_catalog.pg_class c

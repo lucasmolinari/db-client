@@ -10,3 +10,12 @@ pub struct TableInfo {
     pub name: String,
     pub kind: TableKind,
 }
+
+#[derive(Debug)]
+pub enum CatalogNode {
+    Branch {
+        name: String,
+        children: Vec<CatalogNode>,
+    },
+    Table(TableInfo),
+}

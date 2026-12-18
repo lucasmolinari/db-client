@@ -1,8 +1,26 @@
+use db_client_core::CatalogNode;
 use eframe::egui::{self, Color32, CornerRadius, Frame, Sense, Stroke, Vec2};
 
 use super::theme;
 use crate::command::{Command, Commands};
-use crate::domain::{AppModal, ConnectionForm, State};
+use crate::domain::{AppModal, ConnectionForm, State, Task};
+
+fn catalog_node(ui: &mut egui::Ui, connection_id: i64, node: &CatalogNode) {
+    match node {
+        CatalogNode::Branch { name, children } => {
+            egui::CollapsingHeader::new(egui::RichText::new(name).monospace())
+                .id_salt(("schema", connection_id, name))
+                .show(ui, |ui| {
+                    for child in children {
+                        catalog_node(ui, connection_id, child);
+                    }
+                });
+        }
+        CatalogNode::Table(table) => {
+            let _ = ui.selectable_label(false, egui::RichText::new(&table.name).monospace());
+        }
+    }
+}
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     let roles = theme::roles(ui.ctx());
@@ -46,72 +64,113 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
             ui.separator();
 
-            for conn in state.connections.all() {
-                let indicator_color = Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
-                let (rect, response) =
-                    ui.allocate_exact_size(Vec2::new(ui.available_width(), 32.0), Sense::click());
+            egui::ScrollArea::vertical()
+                .id_salt("connections-scroll")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    for conn in state.connections.all() {
+                        let indicator_color =
+                            Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
+                        let is_connected = state.open_connections.contains_key(&conn.id);
+                        let connect_message = if is_connected { "Reconnect" } else { "Connect" };
+                        let catalog = state.catalogs.get(&conn.id);
 
-                if ui.is_rect_visible(rect) {
-                    let bg = if response.hovered() {
-                        roles.hover
-                    } else {
-                        Color32::TRANSPARENT
-                    };
-                    ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
+                        let mut collapsing =
+                            egui::collapsing_header::CollapsingState::load_with_default_open(
+                                ui.ctx(),
+                                ui.make_persistent_id(("connection", conn.id)),
+                                false,
+                            );
+                        if !is_connected && !state.loading.is(Task::Connect(conn.id)) {
+                            collapsing.set_open(false);
+                        }
 
-                    let dot_rect = egui::Rect::from_center_size(
-                        egui::pos2(rect.left() + 14.0, rect.center().y),
-                        Vec2::splat(8.0),
-                    );
-                    ui.painter()
-                        .rect_filled(dot_rect, CornerRadius::same(2), indicator_color);
+                        let header = ui.allocate_ui_with_layout(
+                            Vec2::new(ui.available_width(), 32.0),
+                            egui::Layout::left_to_right(egui::Align::Center),
+                            |ui| {
+                                let toggle_response = collapsing.show_toggle_button(
+                                    ui,
+                                    egui::collapsing_header::paint_default_icon,
+                                );
+                                if toggle_response.clicked() && !is_connected {
+                                    commands.send(Command::Connect(conn.id));
+                                }
+                                let (rect, response) = ui.allocate_exact_size(
+                                    Vec2::new(ui.available_width(), 32.0),
+                                    Sense::click(),
+                                );
 
-                    let galley = ui.painter().layout_no_wrap(
-                        conn.name.clone(),
-                        egui::TextStyle::Monospace.resolve(ui.style()),
-                        roles.fg,
-                    );
-                    let text_pos = egui::pos2(
-                        dot_rect.right() + 8.0,
-                        rect.center().y - galley.size().y * 0.5,
-                    );
-                    ui.painter().galley(text_pos, galley, roles.fg);
-                }
+                                if ui.is_rect_visible(rect) {
+                                    let bg = if response.hovered() {
+                                        roles.hover
+                                    } else {
+                                        Color32::TRANSPARENT
+                                    };
+                                    ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
 
-                if response.double_clicked() {
-                    commands.send(Command::Connect(conn.id));
-                }
+                                    let dot_rect = egui::Rect::from_center_size(
+                                        egui::pos2(rect.left() + 14.0, rect.center().y),
+                                        Vec2::splat(8.0),
+                                    );
+                                    ui.painter().rect_filled(
+                                        dot_rect,
+                                        CornerRadius::same(2),
+                                        indicator_color,
+                                    );
 
-                let is_connected = state.open_connections.contains_key(&conn.id);
-                let connect_message = if is_connected { "Reconnect" } else { "Connect" };
+                                    let galley = ui.painter().layout_no_wrap(
+                                        conn.name.clone(),
+                                        egui::TextStyle::Monospace.resolve(ui.style()),
+                                        roles.fg,
+                                    );
+                                    let text_pos = egui::pos2(
+                                        dot_rect.right() + 8.0,
+                                        rect.center().y - galley.size().y * 0.5,
+                                    );
+                                    ui.painter().galley(text_pos, galley, roles.fg);
+                                }
 
-                response.context_menu(|ui| {
-                    ui.set_min_width(180.);
+                                if response.double_clicked() {
+                                    commands.send(Command::Connect(conn.id));
+                                }
 
-                    if ui.button(connect_message).clicked() {
-                        commands.send(Command::Connect(conn.id));
-                        ui.close();
-                    }
+                                response.context_menu(|ui| {
+                                    ui.set_min_width(180.);
 
-                    if is_connected && ui.button("Disconnect").clicked() {
-                        commands.send(Command::Disconnect(conn.id));
-                        ui.close();
-                    }
+                                    if ui.button(connect_message).clicked() {
+                                        commands.send(Command::Connect(conn.id));
+                                        ui.close();
+                                    }
 
-                    if ui.button("Edit").clicked() {
-                        commands.send(Command::OpenModal(AppModal::Connection(
-                            ConnectionForm::from(conn),
-                        )));
-                        ui.close();
-                    }
+                                    if is_connected && ui.button("Disconnect").clicked() {
+                                        commands.send(Command::Disconnect(conn.id));
+                                        ui.close();
+                                    }
 
-                    if ui.button("Delete").clicked() {
-                        commands.send(Command::DeleteConnection(conn.id));
-                        ui.close();
+                                    if ui.button("Edit").clicked() {
+                                        commands.send(Command::OpenModal(AppModal::Connection(
+                                            ConnectionForm::from(conn),
+                                        )));
+                                        ui.close();
+                                    }
+
+                                    if ui.button("Delete").clicked() {
+                                        commands.send(Command::DeleteConnection(conn.id));
+                                        ui.close();
+                                    }
+                                });
+
+                                response
+                            },
+                        );
+
+                        let _ = collapsing.show_body_indented(&header.response, ui, |ui| {
+                            for node in catalog.into_iter().flat_map(|nodes| nodes.iter()) {
+                                catalog_node(ui, conn.id, node);
+                            }
+                        });
                     }
                 });
-            }
-
-            ui.take_available_space();
         });
 }

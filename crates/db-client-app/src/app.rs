@@ -59,15 +59,15 @@ impl App {
                 match result {
                     Ok(c) => {
                         self.state.open_connections.insert(id, c);
+                        self.do_fetch_catalog(ctx, id)?;
                     }
                     Err(err) => self.state.error = Some(err),
                 }
                 ctx.request_repaint();
             }
             Command::Disconnect(id) => {
-                dbg!(&self.state.open_connections);
                 self.state.open_connections.remove(&id);
-                dbg!(&self.state.open_connections);
+                self.state.catalogs.remove(&id);
             }
             Command::TestConnection(connection_form) => {
                 self.state.message = None;
@@ -83,6 +83,14 @@ impl App {
                 }
                 ctx.request_repaint();
             }
+
+            Command::CatalogLoaded(id, result) => match result {
+                Ok(catalog) => {
+                    self.state.catalogs.insert(id, catalog);
+                    ctx.request_repaint();
+                }
+                Err(err) => self.state.error = Some(err),
+            },
 
             Command::TaskFinished(task) => self.state.loading.finish(task),
         }
@@ -179,6 +187,26 @@ impl App {
                 ConnectionType::Unknown => Err("Uknown connection type".to_string()),
             };
             Command::Connected(id, result)
+        });
+
+        Ok(())
+    }
+
+    fn do_fetch_catalog(&mut self, ctx: &egui::Context, id: i64) -> anyhow::Result<()> {
+        if self.state.loading.is(Task::LoadCatalog(id)) {
+            return Ok(());
+        }
+
+        let Some(connection) = self.state.open_connections.get(&id).cloned() else {
+            self.state.error = Some("Connection is not open".to_string());
+            return Ok(());
+        };
+
+        self.state.catalogs.remove(&id);
+
+        self.spawn(ctx, Task::LoadCatalog(id), async move {
+            let result = connection.list_catalog().await.map_err(|e| e.to_string());
+            Command::CatalogLoaded(id, result)
         });
 
         Ok(())

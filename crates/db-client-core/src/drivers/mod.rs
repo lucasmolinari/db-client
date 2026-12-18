@@ -2,4 +2,4 @@ mod driver;
 mod metadata;
 
 pub use driver::{Driver, test_driver_connection};
-pub use metadata::{TableInfo, TableKind};
+pub use metadata::{CatalogNode, TableInfo, TableKind};

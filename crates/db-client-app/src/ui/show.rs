@@ -28,7 +28,13 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
         .frame(Frame::central_panel(ui.style()).fill(roles.bg))
         .show(ui, |ui| {
             if let Some(data) = &state.table_data {
-                datagrid::show(ui, "table-datagrid", data, &mut state.selected_row);
+                datagrid::show(
+                    ui,
+                    "table-datagrid",
+                    data,
+                    &mut state.selected_row,
+                    &mut state.selected_cell,
+                );
                 return;
             }
 
@@ -39,11 +45,8 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
                     let (accent_rect, _) =
                         ui.allocate_exact_size(Vec2::new(28.0, 4.0), egui::Sense::hover());
-                    ui.painter().rect_filled(
-                        accent_rect,
-                        CornerRadius::same(2),
-                        roles.highlight,
-                    );
+                    ui.painter()
+                        .rect_filled(accent_rect, CornerRadius::same(2), roles.highlight);
 
                     ui.add_space(10.0);
                     ui.heading("Workspace");

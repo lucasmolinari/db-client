@@ -109,6 +109,7 @@ impl App {
             Command::LoadedTable(_, result) => match result {
                 Ok(data) => {
                     self.state.selected_row = None;
+                    self.state.selected_cell = None;
                     self.state.table_data = Some(data);
                 }
                 Err(err) => self.state.error = Some(err),

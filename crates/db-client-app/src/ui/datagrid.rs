@@ -15,6 +15,7 @@ struct DatagridDelegate<'a> {
     data: &'a TableData,
     roles: &'a ThemeRoles,
     selected_row: &'a mut Option<usize>,
+    selected_cell: &'a mut Option<(usize, usize)>,
 }
 
 impl TableDelegate for DatagridDelegate<'_> {
@@ -36,6 +37,19 @@ impl TableDelegate for DatagridDelegate<'_> {
     }
 
     fn cell_ui(&mut self, ui: &mut egui::Ui, cell: &CellInfo) {
+        let response = ui.interact(ui.max_rect(), ui.id(), egui::Sense::click());
+
+        if response.clicked() {
+            if cell.col_nr == 0 {
+                *self.selected_cell = None;
+                *self.selected_row = Some(cell.row_nr as usize);
+            } else {
+                *self.selected_row = None;
+                *self.selected_cell = Some((cell.col_nr - 1, cell.row_nr as usize));
+            }
+            ui.ctx().request_repaint();
+        }
+
         if cell.col_nr == 0 {
             egui::Frame::NONE
                 .inner_margin(egui::Margin::symmetric(8, 0))
@@ -69,6 +83,11 @@ impl TableDelegate for DatagridDelegate<'_> {
                 };
                 ui.add(egui::Label::new(text).truncate());
             });
+
+        if *self.selected_cell == Some((cell.col_nr - 1, cell.row_nr as usize)) {
+            ui.painter()
+                .rect_filled(ui.max_rect(), 0., self.roles.selection.gamma_multiply(0.28));
+        }
     }
 
     fn default_row_height(&self) -> f32 {
@@ -76,11 +95,6 @@ impl TableDelegate for DatagridDelegate<'_> {
     }
 
     fn row_ui(&mut self, ui: &mut egui::Ui, row_nr: u64) {
-        let response = ui.response().interact(egui::Sense::click());
-        if response.clicked() {
-            *self.selected_row = Some(row_nr as usize);
-            ui.ctx().request_repaint();
-        }
         if *self.selected_row == Some(row_nr as usize) {
             ui.painter()
                 .rect_filled(ui.max_rect(), 0., self.roles.selection.gamma_multiply(0.18));
@@ -100,20 +114,27 @@ pub(crate) fn show(
     id_salt: impl egui::AsIdSalt,
     data: &TableData,
     selected_row: &mut Option<usize>,
+    selected_cell: &mut Option<(usize, usize)>,
 ) {
     ui.style_mut().interaction.selectable_labels = false;
     let roles = theme::roles(ui.ctx());
 
     *selected_row = match *selected_row {
         Some(row) if row < data.rows.len() => Some(row),
-        _ if data.rows.is_empty() => None,
-        _ => Some(0),
+        _ => None,
+    };
+
+    *selected_cell = match *selected_cell {
+        Some((x, y)) if x < data.columns.len() && y < data.rows.len() => Some((x, y)),
+        _ if selected_row.is_none() => Some((0, 0)),
+        _ => None,
     };
 
     let mut delegate = DatagridDelegate {
         data,
         roles: &roles,
         selected_row,
+        selected_cell,
     };
 
     let mut columns = vec![

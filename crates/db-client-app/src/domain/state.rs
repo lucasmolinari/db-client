@@ -13,6 +13,8 @@ pub(crate) struct State {
     // TODO: define a proper data structure for this. we should allow more than one table data loaded in memory
     pub(crate) table_data: Option<TableData>,
     pub(crate) selected_row: Option<usize>,
+    pub(crate) selected_cell: Option<(usize, usize)>, // x, y
+
     pub(crate) modal: Option<AppModal>,
     pub(crate) error: Option<String>,    // used in error modal
     pub(crate) message: Option<Message>, // used as feedback to user actions
@@ -28,6 +30,7 @@ impl Default for State {
             catalogs: HashMap::default(),
             table_data: None,
             selected_row: None,
+            selected_cell: None,
             modal: None,
             error: None,
             message: None,

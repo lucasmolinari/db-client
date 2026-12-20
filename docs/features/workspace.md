@@ -13,6 +13,8 @@ The workspace has two tab rows:
 
 Connection overview, schema information, and table items are unique within a connection: opening one again focuses its existing item tab. Query editors are independent items, so a connection may have several.
 
+Closing a connection tab asks for confirmation, then closes the tab and disconnects the connection.
+
 Each connection retains its open item tabs when closed. Reopening it restores those tabs and each query editor's SQL text. Datagrid pages, selections, search input, query results, and execution state are transient.
 
 ## Visual reference

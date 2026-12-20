@@ -1,4 +1,7 @@
-use super::{connection_modal, connection_tabs, datagrid, error_modal, sidebar, theme};
+use super::{
+    close_connection_modal, connection_modal, connection_tabs, datagrid, error_modal, sidebar,
+    theme,
+};
 use crate::command::Commands;
 use crate::domain::{AppModal, State};
 use eframe::egui::{self, CornerRadius, Frame, RichText, Vec2};
@@ -7,7 +10,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     let roles = theme::roles(ui.ctx());
 
     sidebar::show(ui, state, commands);
-    connection_tabs::show(ui, state);
+    connection_tabs::show(ui, state, commands);
 
     if let Some(modal) = &mut state.modal {
         match modal {
@@ -18,6 +21,14 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                 state.message.clone(),
                 &state.loading,
             ),
+            AppModal::CloseConnection(id) => {
+                let name = state
+                    .connections
+                    .get(*id)
+                    .map(|connection| connection.name.as_str())
+                    .unwrap_or("connection");
+                close_connection_modal::show(ui.ctx(), *id, name, commands);
+            }
         }
     }
 

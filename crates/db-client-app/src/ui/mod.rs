@@ -1,3 +1,4 @@
+mod close_connection_modal;
 mod connection_modal;
 mod connection_tabs;
 mod datagrid;

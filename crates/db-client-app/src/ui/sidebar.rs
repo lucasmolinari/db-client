@@ -3,24 +3,33 @@ use eframe::egui::{self, Color32, CornerRadius, Frame, Sense, Stroke, Vec2};
 
 use super::theme;
 use crate::command::{Command, Commands};
-use crate::domain::{AppModal, ConnectionForm, State, Task};
+use crate::domain::{AppModal, ConnectionForm, State, Task, workspace::TabId};
 
-fn catalog_node(ui: &mut egui::Ui, commands: &Commands, connection_id: i64, node: &CatalogNode) {
+fn catalog_node(
+    ui: &mut egui::Ui,
+    commands: &Commands,
+    connection_id: i64,
+    node: &CatalogNode,
+    active_table: Option<&TabId>,
+) {
     match node {
         CatalogNode::Branch { name, children } => {
             egui::CollapsingHeader::new(egui::RichText::new(name).monospace())
                 .id_salt(("schema", connection_id, name))
                 .show(ui, |ui| {
                     for child in children {
-                        catalog_node(ui, commands, connection_id, child);
+                        catalog_node(ui, commands, connection_id, child, active_table);
                     }
                 });
         }
         CatalogNode::Table(table) => {
-            if ui
-                .selectable_label(false, egui::RichText::new(&table.name).monospace())
-                .clicked()
-            {
+            let selected = active_table.is_some_and(|id| id == &TabId::table_id(table));
+            let mut button =
+                egui::Button::selectable(selected, egui::RichText::new(&table.name).monospace());
+            if selected {
+                button = button.stroke(Stroke::NONE);
+            }
+            if ui.add(button).clicked() {
                 commands.send(Command::LoadTable(connection_id, table.clone()));
             }
         }
@@ -84,6 +93,11 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         let catalog = connection
                             .map(|connection| connection.catalog.as_slice())
                             .unwrap_or(&[]);
+                        let active_table = if state.workspace.active == Some(conn.id) {
+                            connection.and_then(|connection| connection.active_tab.as_ref())
+                        } else {
+                            None
+                        };
 
                         let connecting = state.loading.is(&Task::Connect(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };
@@ -191,7 +205,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
                         let _ = collapsing.show_body_indented(&header.response, ui, |ui| {
                             for node in catalog {
-                                catalog_node(ui, commands, conn.id, node);
+                                catalog_node(ui, commands, conn.id, node, active_table);
                             }
                         });
                     }

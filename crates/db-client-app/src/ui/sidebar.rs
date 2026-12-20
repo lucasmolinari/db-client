@@ -79,12 +79,11 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         let indicator_color =
                             Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
 
-                        let mut is_connected = false;
-                        let mut catalog = &vec![];
-                        if let Some(c) = state.workspace.get_connection(&conn.id) {
-                            is_connected = true;
-                            catalog = &c.catalog;
-                        }
+                        let connection = state.workspace.get_connection(&conn.id);
+                        let is_connected = connection.is_some();
+                        let catalog = connection
+                            .map(|connection| connection.catalog.as_slice())
+                            .unwrap_or(&[]);
 
                         let connecting = state.loading.is(Task::Connect(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };

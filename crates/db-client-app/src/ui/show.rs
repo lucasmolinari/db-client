@@ -1,4 +1,4 @@
-use super::{connection_modal, datagrid, error_modal, sidebar, theme};
+use super::{connection_modal, connection_tabs, datagrid, error_modal, sidebar, theme};
 use crate::command::Commands;
 use crate::domain::{AppModal, State};
 use eframe::egui::{self, CornerRadius, Frame, RichText, Vec2};
@@ -7,6 +7,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     let roles = theme::roles(ui.ctx());
 
     sidebar::show(ui, state, commands);
+    connection_tabs::show(ui, state);
 
     if let Some(modal) = &mut state.modal {
         match modal {
@@ -38,6 +39,12 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                 return;
             }
 
+            let hint = if state.workspace.active.is_some() {
+                "Select a table from the sidebar."
+            } else {
+                "Select a saved connection from the sidebar or create a new one."
+            };
+
             ui.centered_and_justified(|ui| {
                 ui.vertical_centered(|ui| {
                     let available_height = ui.available_height();
@@ -51,12 +58,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     ui.add_space(10.0);
                     ui.heading("Workspace");
                     ui.add_space(4.0);
-                    ui.label(
-                        RichText::new(
-                            "Select a saved connection from the sidebar or create a new one.",
-                        )
-                        .color(roles.fg_muted),
-                    );
+                    ui.label(RichText::new(hint).color(roles.fg_muted));
                 });
             });
         });

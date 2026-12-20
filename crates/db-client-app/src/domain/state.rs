@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 
 use db_client_core::{CatalogNode, ConnectionList, TableData};
-use db_client_drivers::OpenConnection;
+use db_client_drivers::ConnectedDriver;
 
 use crate::domain::{AppModal, Loading, Message};
 
 pub(crate) struct State {
     pub(crate) sidebar_expanded: bool,
     pub(crate) connections: ConnectionList,
-    pub(crate) open_connections: HashMap<i64, OpenConnection>,
+    pub(crate) connected_drivers: HashMap<i64, ConnectedDriver>,
     pub(crate) catalogs: HashMap<i64, Vec<CatalogNode>>, // list of schemas, tables, etc... of each connection
     // TODO: define a proper data structure for this. we should allow more than one table data loaded in memory
     pub(crate) table_data: Option<TableData>,
@@ -26,7 +26,7 @@ impl Default for State {
         Self {
             sidebar_expanded: true,
             connections: ConnectionList::default(),
-            open_connections: HashMap::default(),
+            connected_drivers: HashMap::default(),
             catalogs: HashMap::default(),
             table_data: None,
             selected_row: None,

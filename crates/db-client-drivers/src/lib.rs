@@ -1,9 +1,9 @@
+pub mod connected_driver;
 pub mod error;
-pub mod open_connection;
 pub mod postgresql;
 
+pub use connected_driver::ConnectedDriver;
 pub use error::DriverError;
-pub use open_connection::OpenConnection;
 pub use postgresql::PostgresDriver;
 
 use std::time::Duration;

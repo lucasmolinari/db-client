@@ -78,7 +78,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     for conn in state.connections.all() {
                         let indicator_color =
                             Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
-                        let is_connected = state.open_connections.contains_key(&conn.id);
+                        let is_connected = state.connected_drivers.contains_key(&conn.id);
                         let connecting = state.loading.is(Task::Connect(conn.id));
                         let loading_catalog = state.loading.is(Task::LoadCatalog(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };

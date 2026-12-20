@@ -59,7 +59,7 @@ impl App {
 
                 // refresh connection
                 if let Some(id) = id
-                    && self.state.open_connections.remove(&id).is_some()
+                    && self.state.connected_drivers.remove(&id).is_some()
                 {
                     self.do_connect(ctx, id)?;
                 }
@@ -70,8 +70,8 @@ impl App {
             Command::Connect(id) => self.do_connect(ctx, id)?,
             Command::Connected(id, result) => {
                 match result {
-                    Ok(c) => {
-                        self.state.open_connections.insert(id, c);
+                    Ok(driver) => {
+                        self.state.connected_drivers.insert(id, driver);
                         self.do_fetch_catalog(ctx, id)?;
                     }
                     Err(err) => self.state.error = Some(err),
@@ -79,7 +79,7 @@ impl App {
                 ctx.request_repaint();
             }
             Command::Disconnect(id) => {
-                self.state.open_connections.remove(&id);
+                self.state.connected_drivers.remove(&id);
                 self.state.catalogs.remove(&id);
             }
             Command::TestConnection(connection_form) => {
@@ -213,8 +213,8 @@ impl App {
         if self.state.loading.is(Task::Connect(id)) {
             return Ok(());
         }
-        if self.state.open_connections.contains_key(&id) {
-            self.state.open_connections.remove(&id);
+        if self.state.connected_drivers.contains_key(&id) {
+            self.state.connected_drivers.remove(&id);
         }
 
         let connection = match self.state.connections.get(id).cloned() {
@@ -227,7 +227,7 @@ impl App {
             let result = match connection.connection_type {
                 ConnectionType::PSQL => PostgresDriver::connect(&connection, password)
                     .await
-                    .map(|d| OpenConnection::Postgres(Arc::new(d)))
+                    .map(|d| ConnectedDriver::Postgres(Arc::new(d)))
                     .map_err(|e| e.to_string()),
                 ConnectionType::Unknown => Err("Uknown connection type".to_string()),
             };
@@ -242,7 +242,7 @@ impl App {
             return Ok(());
         }
 
-        let Some(connection) = self.state.open_connections.get(&id).cloned() else {
+        let Some(connected_driver) = self.state.connected_drivers.get(&id).cloned() else {
             self.state.error = Some("Connection is not open".to_string());
             return Ok(());
         };
@@ -250,7 +250,10 @@ impl App {
         self.state.catalogs.remove(&id);
 
         self.spawn(ctx, Task::LoadCatalog(id), async move {
-            let result = connection.list_catalog().await.map_err(|e| e.to_string());
+            let result = connected_driver
+                .list_catalog()
+                .await
+                .map_err(|e| e.to_string());
             Command::CatalogLoaded(id, result)
         });
 
@@ -290,7 +293,7 @@ impl App {
             return Ok(());
         }
 
-        let Some(connection) = self.state.open_connections.get(&id).cloned() else {
+        let Some(connected_driver) = self.state.connected_drivers.get(&id).cloned() else {
             self.state.error = Some("Connection is not open".to_string());
             return Ok(());
         };
@@ -299,7 +302,7 @@ impl App {
         let table = table.name.clone();
 
         self.spawn(ctx, Task::LoadTable(id), async move {
-            let result = connection
+            let result = connected_driver
                 .fetch_table(&schema, &table)
                 .await
                 .map_err(|e| e.to_string());
@@ -325,7 +328,7 @@ use crate::{
 use db_client_core::{
     ConnectionList, ConnectionRepository, ConnectionType, Driver, TableInfo, test_driver_connection,
 };
-use db_client_drivers::{OpenConnection, PostgresDriver};
+use db_client_drivers::{ConnectedDriver, PostgresDriver};
 use db_client_store::SQLiteConnectionRepository;
 
 use eframe::egui;

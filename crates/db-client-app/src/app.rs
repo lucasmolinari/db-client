@@ -105,6 +105,15 @@ impl App {
                 Err(err) => self.state.error = Some(err),
             },
 
+            Command::LoadTable(id, table) => self.do_fetch_table(ctx, id, table)?,
+            Command::LoadedTable(_, result) => match result {
+                Ok(data) => {
+                    self.state.selected_row = None;
+                    self.state.table_data = Some(data);
+                }
+                Err(err) => self.state.error = Some(err),
+            },
+
             Command::TaskFinished(task) => self.state.loading.finish(task),
         }
         Ok(())
@@ -269,6 +278,35 @@ impl App {
 
         Ok(())
     }
+
+    fn do_fetch_table(
+        &mut self,
+        ctx: &egui::Context,
+        id: i64,
+        table: TableInfo,
+    ) -> anyhow::Result<()> {
+        if self.state.loading.is(Task::LoadTable(id)) {
+            return Ok(());
+        }
+
+        let Some(connection) = self.state.open_connections.get(&id).cloned() else {
+            self.state.error = Some("Connection is not open".to_string());
+            return Ok(());
+        };
+
+        let schema = table.schema.clone();
+        let table = table.name.clone();
+
+        self.spawn(ctx, Task::LoadTable(id), async move {
+            let result = connection
+                .fetch_table(&schema, &table)
+                .await
+                .map_err(|e| e.to_string());
+            Command::LoadedTable(id, result)
+        });
+
+        Ok(())
+    }
 }
 
 impl eframe::App for App {
@@ -284,7 +322,7 @@ use crate::{
 };
 
 use db_client_core::{
-    ConnectionList, ConnectionRepository, ConnectionType, Driver, test_driver_connection,
+    ConnectionList, ConnectionRepository, ConnectionType, Driver, TableInfo, test_driver_connection,
 };
 use db_client_drivers::{OpenConnection, PostgresDriver};
 use db_client_store::SQLiteConnectionRepository;

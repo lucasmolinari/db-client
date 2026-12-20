@@ -81,6 +81,9 @@ pub(crate) fn roles_for(dark_mode: bool) -> ThemeRoles {
 pub(crate) fn apply(ctx: &egui::Context) {
     ctx.set_style_of(egui::Theme::Light, build_style(false));
     ctx.set_style_of(egui::Theme::Dark, build_style(true));
+    ctx.options_mut(|options| {
+        options.input_options.line_scroll_speed = 80.0;
+    });
 }
 
 fn build_style(dark_mode: bool) -> Style {

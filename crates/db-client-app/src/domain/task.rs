@@ -4,4 +4,5 @@ pub(crate) enum Task {
     LoadConnections,
     Connect(i64),
     LoadCatalog(i64),
+    LoadTable(i64),
 }

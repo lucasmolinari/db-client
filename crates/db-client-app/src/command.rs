@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use db_client_core::{CatalogNode, ConnectionRecord};
+use db_client_core::{CatalogNode, ConnectionRecord, TableData, TableInfo};
 use db_client_drivers::OpenConnection;
 
 use crate::domain::{AppModal, ConnectionForm, Message, Task};
@@ -18,6 +18,8 @@ pub(crate) enum Command {
     Connect(i64),
     Disconnect(i64),
     Connected(i64, Result<OpenConnection, String>),
+    LoadTable(i64, TableInfo),
+    LoadedTable(i64, Result<TableData, String>),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
     CatalogLoaded(i64, Result<Vec<CatalogNode>, String>),

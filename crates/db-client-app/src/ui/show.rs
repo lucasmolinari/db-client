@@ -1,4 +1,4 @@
-use super::{connection_modal, error_modal, sidebar, theme};
+use super::{connection_modal, datagrid, error_modal, sidebar, theme};
 use crate::command::Commands;
 use crate::domain::{AppModal, State};
 use eframe::egui::{self, CornerRadius, Frame, RichText, Vec2};
@@ -27,6 +27,11 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     egui::CentralPanel::default()
         .frame(Frame::central_panel(ui.style()).fill(roles.bg))
         .show(ui, |ui| {
+            if let Some(data) = &state.table_data {
+                datagrid::show(ui, "table-datagrid", data, &mut state.selected_row);
+                return;
+            }
+
             ui.centered_and_justified(|ui| {
                 ui.vertical_centered(|ui| {
                     let available_height = ui.available_height();

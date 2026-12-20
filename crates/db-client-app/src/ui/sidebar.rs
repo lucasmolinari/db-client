@@ -5,19 +5,24 @@ use super::theme;
 use crate::command::{Command, Commands};
 use crate::domain::{AppModal, ConnectionForm, State, Task};
 
-fn catalog_node(ui: &mut egui::Ui, connection_id: i64, node: &CatalogNode) {
+fn catalog_node(ui: &mut egui::Ui, commands: &Commands, connection_id: i64, node: &CatalogNode) {
     match node {
         CatalogNode::Branch { name, children } => {
             egui::CollapsingHeader::new(egui::RichText::new(name).monospace())
                 .id_salt(("schema", connection_id, name))
                 .show(ui, |ui| {
                     for child in children {
-                        catalog_node(ui, connection_id, child);
+                        catalog_node(ui, commands, connection_id, child);
                     }
                 });
         }
         CatalogNode::Table(table) => {
-            let _ = ui.selectable_label(false, egui::RichText::new(&table.name).monospace());
+            if ui
+                .selectable_label(false, egui::RichText::new(&table.name).monospace())
+                .clicked()
+            {
+                commands.send(Command::LoadTable(connection_id, table.clone()));
+            }
         }
     }
 }
@@ -182,7 +187,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
                         let _ = collapsing.show_body_indented(&header.response, ui, |ui| {
                             for node in catalog.into_iter().flat_map(|nodes| nodes.iter()) {
-                                catalog_node(ui, conn.id, node);
+                                catalog_node(ui, commands, conn.id, node);
                             }
                         });
                     }

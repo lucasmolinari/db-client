@@ -1,8 +1,10 @@
 use std::time::Duration;
 
-use crate::{CONNECT_TIMEOUT, error::DriverError};
-use db_client_core::{CatalogNode, ConnectionPassword, ConnectionRecord, Driver, TableInfo};
-use tokio_postgres::{Config, NoTls};
+use crate::{CONNECT_TIMEOUT, DEFAULT_QUERY_LIMIT, error::DriverError};
+use db_client_core::{
+    CatalogNode, ConnectionPassword, ConnectionRecord, Driver, TableData, TableInfo,
+};
+use tokio_postgres::{Config, NoTls, SimpleQueryMessage};
 
 pub struct PostgresDriver {
     client: tokio_postgres::Client,
@@ -88,9 +90,41 @@ impl Driver for PostgresDriver {
 
         Ok(nodes)
     }
+
+    async fn fetch_table(&self, schema: &str, table: &str) -> Result<TableData, Self::Error> {
+        let query = format!(
+            "SELECT * FROM {}.{} LIMIT {}",
+            quote_ident(schema),
+            quote_ident(table),
+            DEFAULT_QUERY_LIMIT
+        );
+
+        let mut columns = vec![];
+        let mut rows = vec![];
+        // TODO: refactor to eventually get the data types
+        for message in self.client.simple_query(&query).await? {
+            match message {
+                SimpleQueryMessage::RowDescription(description) => {
+                    columns = description
+                        .iter()
+                        .map(|column| column.name().to_string())
+                        .collect();
+                }
+                SimpleQueryMessage::Row(row) => rows.push(
+                    (0..row.len())
+                        .map(|index| row.get(index).map(str::to_string))
+                        .collect(),
+                ),
+                SimpleQueryMessage::CommandComplete(_) => {}
+                _ => unreachable!(),
+            }
+        }
+        Ok(TableData { columns, rows })
+    }
 }
 
 impl PostgresDriver {
+    #[allow(dead_code)]
     async fn schemas(&self) -> Result<Vec<String>, DriverError> {
         let query = "
             SELECT nspname
@@ -111,6 +145,7 @@ impl PostgresDriver {
         Ok(schemas)
     }
 
+    #[allow(dead_code)]
     async fn tables(&self, schema: &str) -> Result<Vec<TableInfo>, DriverError> {
         let query = "
             SELECT c.relname, c.relkind::text
@@ -138,6 +173,13 @@ impl PostgresDriver {
 
         Ok(tables)
     }
+}
+
+// turns a raw identifier into a sql identifier:
+// users -> "users"
+// weird"name -> "weird""name"
+fn quote_ident(ident: &str) -> String {
+    format!("\"{}\"", ident.replace('"', "\"\""))
 }
 
 impl Drop for PostgresDriver {

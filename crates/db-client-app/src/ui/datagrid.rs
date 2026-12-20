@@ -1,0 +1,137 @@
+use db_client_core::TableData;
+use eframe::egui;
+use egui_table::{CellInfo, HeaderCellInfo, HeaderRow, Table, TableDelegate};
+
+use super::theme::{self, ThemeRoles};
+
+const ROW_HEIGHT: f32 = 24.0;
+const HEADER_HEIGHT: f32 = 28.0;
+const COLUMN_WIDTH: f32 = 160.0;
+const MIN_COLUMN_WIDTH: f32 = 60.0;
+const MAX_COLUMN_WIDTH: f32 = 1200.0;
+const ROW_NUMBER_WITH: f32 = 48.0;
+
+struct DatagridDelegate<'a> {
+    data: &'a TableData,
+    roles: &'a ThemeRoles,
+    selected_row: &'a mut Option<usize>,
+}
+
+impl TableDelegate for DatagridDelegate<'_> {
+    fn header_cell_ui(&mut self, ui: &mut egui::Ui, cell: &HeaderCellInfo) {
+        // no header for the row number column
+        if cell.col_range.start == 0 {
+            return;
+        }
+
+        let Some(name) = self.data.columns.get(cell.col_range.start) else {
+            return;
+        };
+
+        egui::Frame::NONE
+            .inner_margin(egui::Margin::symmetric(8, 0))
+            .show(ui, |ui| {
+                ui.label(egui::RichText::new(name).monospace().strong());
+            });
+    }
+
+    fn cell_ui(&mut self, ui: &mut egui::Ui, cell: &CellInfo) {
+        if cell.col_nr == 0 {
+            egui::Frame::NONE
+                .inner_margin(egui::Margin::symmetric(8, 0))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new((cell.row_nr + 1).to_string())
+                            .monospace()
+                            .color(self.roles.fg_muted),
+                    );
+                });
+            return;
+        }
+
+        let Some(value) = self
+            .data
+            .rows
+            .get(cell.row_nr as usize)
+            .and_then(|row| row.get(cell.col_nr))
+        else {
+            return;
+        };
+
+        egui::Frame::NONE
+            .inner_margin(egui::Margin::symmetric(8, 0))
+            .show(ui, |ui| {
+                if !ui.is_sizing_pass() {
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                }
+
+                let text = egui::RichText::new(value.as_deref().unwrap_or("NULL")).monospace();
+                ui.label(if value.is_none() {
+                    text.color(self.roles.fg_muted)
+                } else {
+                    text
+                });
+            });
+    }
+
+    fn default_row_height(&self) -> f32 {
+        ROW_HEIGHT
+    }
+
+    fn row_ui(&mut self, ui: &mut egui::Ui, row_nr: u64) {
+        let response = ui.response().interact(egui::Sense::click());
+        if response.clicked() {
+            *self.selected_row = Some(row_nr as usize);
+            ui.ctx().request_repaint();
+        }
+        if *self.selected_row == Some(row_nr as usize) {
+            ui.painter()
+                .rect_filled(ui.max_rect(), 0., self.roles.selection.gamma_multiply(0.18));
+        }
+
+        let top = ui.max_rect().top();
+        ui.painter().hline(
+            ui.max_rect().x_range(),
+            top,
+            egui::Stroke::new(1.0, self.roles.border),
+        );
+    }
+}
+
+pub(crate) fn show(
+    ui: &mut egui::Ui,
+    id_salt: impl egui::AsIdSalt,
+    data: &TableData,
+    selected_row: &mut Option<usize>,
+) {
+    let roles = theme::roles(ui.ctx());
+
+    *selected_row = match *selected_row {
+        Some(row) if row < data.rows.len() => Some(row),
+        _ if data.rows.is_empty() => None,
+        _ => Some(0),
+    };
+
+    let mut delegate = DatagridDelegate {
+        data,
+        roles: &roles,
+        selected_row,
+    };
+
+    let mut columns = vec![
+        egui_table::Column::new(COLUMN_WIDTH)
+            .range(MIN_COLUMN_WIDTH..=MAX_COLUMN_WIDTH)
+            .resizable(true);
+        data.columns.len()
+    ];
+    columns.insert(0, egui_table::Column::new(ROW_NUMBER_WITH).resizable(true));
+
+    Table::new()
+        .id_salt(id_salt)
+        .num_rows(data.rows.len() as u64)
+        .columns(columns)
+        .num_sticky_cols(1)
+        .headers([HeaderRow::new(HEADER_HEIGHT)])
+        .auto_size_mode(egui_table::AutoSizeMode::Never)
+        .show(ui, &mut delegate);
+}

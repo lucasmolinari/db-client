@@ -7,6 +7,7 @@ Add or change a dependency only with project-owner approval. Use the smallest fe
 | Crate | Dependency | Features and purpose |
 |---|---|---|
 | `db-client-app` | `eframe 0.36` | Defaults; native application shell and rendering. |
+| `db-client-app` | `egui-phosphor 0.14` | `subset` feature; `regular` icons for UI glyphs. |
 | `db-client-core` | `serde 1` | `derive` for shared state and connection data. |
 | `db-client-core` | `thiserror 2` | Typed workflow and port errors. |
 | `db-client-store` | `rusqlite 0.43` | `bundled` for the local application database. |

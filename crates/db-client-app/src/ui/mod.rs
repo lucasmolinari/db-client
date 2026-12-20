@@ -4,6 +4,7 @@ mod connection_modal;
 mod connection_tabs;
 mod datagrid;
 mod error_modal;
+mod icons;
 mod item_tabs;
 mod show;
 mod sidebar;

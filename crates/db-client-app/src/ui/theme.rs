@@ -1,5 +1,7 @@
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Style, Visuals};
 
+use super::icons;
+
 const MOSAIC_RED: Color32 = Color32::from_rgb(0xE2, 0x3A, 0x2E);
 const SIGNAL_YELLOW: Color32 = Color32::from_rgb(0xF5, 0xC5, 0x18);
 const MOSAIC_BLUE: Color32 = Color32::from_rgb(0x24, 0x56, 0xE6);
@@ -88,6 +90,9 @@ pub(crate) fn roles_for(dark_mode: bool) -> ThemeRoles {
 }
 
 pub(crate) fn apply(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    icons::regular::add_to_fonts(&mut fonts);
+    ctx.set_fonts(fonts);
     ctx.set_style_of(egui::Theme::Light, build_style(false));
     ctx.set_style_of(egui::Theme::Dark, build_style(true));
     ctx.options_mut(|options| {

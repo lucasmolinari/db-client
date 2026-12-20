@@ -13,6 +13,7 @@ pub(crate) struct ConnectionForm {
     pub(crate) database: String,
     pub(crate) username: String,
     pub(crate) password: String,
+    pub(crate) password_visible: bool,
     pub(crate) connection_type: ConnectionType,
 }
 
@@ -53,6 +54,7 @@ impl Default for ConnectionForm {
             database: String::new(),
             username: String::new(),
             password: String::new(),
+            password_visible: false,
             connection_type: ConnectionType::PSQL,
         }
     }
@@ -75,6 +77,7 @@ impl From<&ConnectionRecord> for ConnectionForm {
             database: connection.database.clone(),
             username: connection.username.clone(),
             password: String::new(),
+            password_visible: false,
             connection_type: connection.connection_type.clone(),
         }
     }

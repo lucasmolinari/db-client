@@ -1,7 +1,8 @@
+use super::icons::regular;
 use db_client_core::ConnectionType;
 use eframe::egui::{
-    self, Button, ComboBox, CornerRadius, Frame, Grid, Id, Modal, RichText, Stroke, TextEdit,
-    TextStyle,
+    self, Button, ComboBox, CornerRadius, Frame, Grid, Id, Modal, Rect, RichText, Stroke, TextEdit,
+    TextStyle, pos2,
 };
 
 use super::{color_picker, theme};
@@ -9,6 +10,8 @@ use crate::{
     command::{Command, Commands},
     domain::{ConnectionForm, Loading, Message, Task},
 };
+
+const EYE_BUTTON_WIDTH: f32 = 34.0;
 
 pub(crate) fn show(
     ctx: &egui::Context,
@@ -103,13 +106,7 @@ pub(crate) fn show(
 
         ui.add_space(10.0);
         form_field(ui, ui.available_width(), "Password", roles.fg_muted, |ui| {
-            ui.add(
-                TextEdit::singleline(&mut form.password)
-                    .password(true)
-                    .desired_width(ui.available_width())
-                    .margin(input_margin)
-                    .font(TextStyle::Monospace),
-            );
+            password_input(ui, form, &roles, input_margin);
         });
 
         if let Some(msg) = message {
@@ -172,4 +169,48 @@ fn form_field(
         ui.label(RichText::new(label).color(label_color));
         add_input(ui);
     });
+}
+
+fn password_input(
+    ui: &mut egui::Ui,
+    form: &mut ConnectionForm,
+    roles: &theme::ThemeRoles,
+    margin: egui::Margin,
+) {
+    let field = ui.add(
+        TextEdit::singleline(&mut form.password)
+            .password(!form.password_visible)
+            .desired_width(ui.available_width())
+            .margin(egui::Margin {
+                right: margin.right + EYE_BUTTON_WIDTH as i8,
+                ..margin
+            })
+            .font(TextStyle::Monospace),
+    );
+
+    let button_rect = Rect::from_min_max(
+        pos2(field.rect.right() - EYE_BUTTON_WIDTH, field.rect.top()),
+        field.rect.right_bottom(),
+    );
+    let color = if ui.rect_contains_pointer(button_rect) {
+        roles.fg
+    } else {
+        roles.fg_muted
+    };
+    let (icon, tooltip) = if form.password_visible {
+        (regular::EYE_SLASH, "Hide password")
+    } else {
+        (regular::EYE, "Show password")
+    };
+    let button = Button::new(RichText::new(icon).size(18.0).color(color))
+        .frame(false)
+        .min_size(button_rect.size());
+    if ui
+        .put(button_rect, button)
+        .on_hover_cursor(egui::CursorIcon::default())
+        .on_hover_text(tooltip)
+        .clicked()
+    {
+        form.password_visible = !form.password_visible;
+    }
 }

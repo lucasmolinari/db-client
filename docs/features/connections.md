@@ -6,6 +6,8 @@ The connection form selects the connection type. The type selects the driver use
 
 The connection form assigns a connection color. The color button opens a picker with ten preset swatches, a saturation/brightness square, a hue slider, a `#RRGGBB` hex input, and a Confirm button. New connections use Mosaic Blue by default. The sidebar and connection tab use the stored color to identify the connection.
 
+The password field masks input and offers an eye button that reveals the typed password while the button stays toggled on.
+
 The application persists non-secret connection fields in its local SQLite database, storing colors as uppercase `#RRGGBB`. It stores passwords through the operating system credential service. Linux is the first supported platform, but connection and credential boundaries must remain portable to macOS and Windows.
 
 Only one connection tab may be open for a saved connection. An unexpected database disconnect preserves the connection's item state, displays the disconnected state, and requires an explicit reconnect.

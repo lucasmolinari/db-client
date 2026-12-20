@@ -50,7 +50,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         )));
                     }
 
-                    if state.loading.is(Task::LoadConnections) {
+                    if state.loading.is(&Task::LoadConnections) {
                         let _ = ui.add(egui::Spinner::new().size(14.0).color(roles.fg_muted));
                     } else if ui
                         .button("⟳")
@@ -85,7 +85,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                             .map(|connection| connection.catalog.as_slice())
                             .unwrap_or(&[]);
 
-                        let connecting = state.loading.is(Task::Connect(conn.id));
+                        let connecting = state.loading.is(&Task::Connect(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };
 
                         let mut collapsing =

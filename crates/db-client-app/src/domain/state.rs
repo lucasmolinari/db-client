@@ -1,4 +1,4 @@
-use db_client_core::{ConnectionList, TableData};
+use db_client_core::ConnectionList;
 
 use crate::domain::{AppModal, Loading, Message, workspace::Workspace};
 
@@ -6,10 +6,6 @@ pub(crate) struct State {
     pub(crate) workspace: Workspace,
     pub(crate) sidebar_expanded: bool,
     pub(crate) connections: ConnectionList,
-    // TODO: move to Workspace struct
-    pub(crate) table_data: Option<TableData>,
-    pub(crate) selected_row: Option<usize>,
-    pub(crate) selected_cell: Option<(usize, usize)>, // x, y
 
     pub(crate) modal: Option<AppModal>,
     pub(crate) error: Option<String>,    // used in error modal
@@ -23,9 +19,6 @@ impl Default for State {
             workspace: Workspace::default(),
             sidebar_expanded: true,
             connections: ConnectionList::default(),
-            table_data: None,
-            selected_row: None,
-            selected_cell: None,
             modal: None,
             error: None,
             message: None,

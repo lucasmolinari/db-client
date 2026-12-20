@@ -95,12 +95,10 @@ impl App {
                 ctx.request_repaint();
             }
 
-            Command::LoadTable(id, table) => self.do_fetch_table(ctx, id, table)?,
-            Command::LoadedTable(_, result) => match result {
+            Command::LoadTable(id, table) => self.do_open_table(ctx, id, table)?,
+            Command::LoadedTable(id, info, result) => match result {
                 Ok(data) => {
-                    self.state.selected_row = None;
-                    self.state.selected_cell = None;
-                    self.state.table_data = Some(data);
+                    self.state.workspace.open_table_tab(&id, &info, data);
                 }
                 Err(err) => self.state.error = Some(err),
             },
@@ -114,7 +112,7 @@ impl App {
     where
         F: std::future::Future<Output = Command> + Send + 'static,
     {
-        self.state.loading.start(task);
+        self.state.loading.start(task.clone());
         let commands = self.commands.clone();
         let ctx = ctx.clone();
 
@@ -142,7 +140,7 @@ impl App {
     }
 
     fn do_load_connections(&mut self, ctx: &egui::Context) -> anyhow::Result<()> {
-        if self.state.loading.is(Task::LoadConnections) {
+        if self.state.loading.is(&Task::LoadConnections) {
             return Ok(());
         }
 
@@ -200,7 +198,7 @@ impl App {
     }
 
     fn do_connect(&mut self, ctx: &egui::Context, id: i64) -> anyhow::Result<()> {
-        if self.state.loading.is(Task::Connect(id)) {
+        if self.state.loading.is(&Task::Connect(id)) {
             return Ok(());
         }
 
@@ -260,13 +258,14 @@ impl App {
         Ok(())
     }
 
-    fn do_fetch_table(
+    fn do_open_table(
         &mut self,
         ctx: &egui::Context,
         id: i64,
         table: TableInfo,
     ) -> anyhow::Result<()> {
-        if self.state.loading.is(Task::LoadTable(id)) {
+        let task = Task::LoadTable(id, TabId::table_id(&table));
+        if self.state.loading.is(&task) {
             return Ok(());
         }
 
@@ -275,15 +274,18 @@ impl App {
             return Ok(());
         };
 
-        let schema = table.schema.clone();
-        let table = table.name.clone();
+        if self.state.workspace.focus_table_tab(&id, &table) {
+            return Ok(());
+        }
 
-        self.spawn(ctx, Task::LoadTable(id), async move {
+        let info = table.clone();
+
+        self.spawn(ctx, task, async move {
             let result = connected_driver
-                .fetch_table(&schema, &table)
+                .fetch_table(&info.schema, &info.name)
                 .await
                 .map_err(|e| e.to_string());
-            Command::LoadedTable(id, result)
+            Command::LoadedTable(id, info, result)
         });
 
         Ok(())
@@ -299,7 +301,7 @@ impl eframe::App for App {
 
 use crate::{
     command::{Command, Commands},
-    domain::{ConnectionForm, Message, State, Task},
+    domain::{ConnectionForm, Message, State, Task, workspace::TabId},
 };
 
 use db_client_core::{

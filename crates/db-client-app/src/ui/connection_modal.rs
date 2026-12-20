@@ -22,7 +22,7 @@ pub(crate) fn show(
         Some(_) => "Edit connection",
         None => "New connection",
     };
-    let testing = loading.is(Task::TestConnection);
+    let testing = loading.is(&Task::TestConnection);
 
     let response = Modal::new(Id::new("connection_modal")).show(ctx, |ui| {
         ui.set_width(400.0);

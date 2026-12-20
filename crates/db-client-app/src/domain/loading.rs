@@ -14,8 +14,8 @@ impl Loading {
         self.0.remove(&task);
     }
 
-    pub(crate) fn is(&self, task: Task) -> bool {
-        self.0.contains(&task)
+    pub(crate) fn is(&self, task: &Task) -> bool {
+        self.0.contains(task)
     }
 
     pub(crate) fn any(&self) -> bool {

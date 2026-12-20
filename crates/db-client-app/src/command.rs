@@ -19,7 +19,7 @@ pub(crate) enum Command {
     Disconnect(i64),
     Connected(i64, Result<(ConnectedDriver, Vec<CatalogNode>), String>),
     LoadTable(i64, TableInfo),
-    LoadedTable(i64, Result<TableData, String>),
+    LoadedTable(i64, TableInfo, Result<TableData, String>),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
     SetMessage(Option<Message>),

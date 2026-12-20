@@ -1,9 +1,12 @@
 use super::{
-    close_connection_modal, connection_modal, connection_tabs, datagrid, error_modal, sidebar,
-    theme,
+    close_connection_modal, connection_modal, connection_tabs, datagrid, error_modal, item_tabs,
+    sidebar, theme,
 };
 use crate::command::Commands;
-use crate::domain::{AppModal, State};
+use crate::domain::{
+    AppModal, State,
+    workspace::{Tab, TabView},
+};
 use eframe::egui::{self, CornerRadius, Frame, RichText, Vec2};
 
 pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
@@ -11,6 +14,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
 
     sidebar::show(ui, state, commands);
     connection_tabs::show(ui, state, commands);
+    item_tabs::show(ui, state);
 
     if let Some(modal) = &mut state.modal {
         match modal {
@@ -39,13 +43,21 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
     egui::CentralPanel::default()
         .frame(Frame::central_panel(ui.style()).fill(roles.bg))
         .show(ui, |ui| {
-            if let Some(data) = &state.table_data {
+            let active_tab = state.workspace.active.and_then(|connection_id| {
+                let connection = state.workspace.get_mutable_connection(&connection_id)?;
+                let active_tab = connection.active_tab.as_ref()?;
+                connection.tabs.iter_mut().find(|tab| &tab.id == active_tab)
+            });
+
+            if let Some(tab) = active_tab {
+                let Tab { id, view } = tab;
+                let TabView::Table(table) = view;
                 datagrid::show(
                     ui,
-                    "table-datagrid",
-                    data,
-                    &mut state.selected_row,
-                    &mut state.selected_cell,
+                    ("table-datagrid", id),
+                    &table.data,
+                    &mut table.selected_row,
+                    &mut table.selected_cell,
                 );
                 return;
             }

@@ -1,4 +1,4 @@
-use db_client_core::TableData;
+use db_client_core::{Cell, TableData};
 use eframe::egui;
 use egui_table::{CellInfo, HeaderCellInfo, HeaderRow, Table, TableDelegate};
 
@@ -25,14 +25,18 @@ impl TableDelegate for DatagridDelegate<'_> {
             return;
         }
 
-        let Some(name) = self.data.columns.get(cell.col_range.start) else {
+        let Some(column) = self.data.columns.get(cell.col_range.start) else {
             return;
         };
 
         egui::Frame::NONE
             .inner_margin(egui::Margin::symmetric(8, 0))
             .show(ui, |ui| {
-                ui.label(egui::RichText::new(name).monospace().strong());
+                ui.label(
+                    egui::RichText::new(column.name.clone())
+                        .monospace()
+                        .strong(),
+                );
             });
     }
 
@@ -67,7 +71,7 @@ impl TableDelegate for DatagridDelegate<'_> {
             .data
             .rows
             .get(cell.row_nr as usize)
-            .and_then(|row| row.get(cell.col_nr - 1))
+            .and_then(|row| row.cells.get(cell.col_nr - 1))
         else {
             return;
         };
@@ -75,11 +79,11 @@ impl TableDelegate for DatagridDelegate<'_> {
         egui::Frame::NONE
             .inner_margin(egui::Margin::symmetric(8, 0))
             .show(ui, |ui| {
-                let text = egui::RichText::new(value.as_deref().unwrap_or("NULL")).monospace();
-                let text = if value.is_none() {
-                    text.color(self.roles.fg_muted)
-                } else {
-                    text
+                let text = match value {
+                    Cell::Null => egui::RichText::new("NULL")
+                        .monospace()
+                        .color(self.roles.fg_muted),
+                    Cell::Text(value) => egui::RichText::new(value).monospace(),
                 };
                 ui.add(egui::Label::new(text).truncate());
             });

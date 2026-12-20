@@ -6,7 +6,7 @@ pub(crate) struct State {
     pub(crate) workspace: Workspace,
     pub(crate) sidebar_expanded: bool,
     pub(crate) connections: ConnectionList,
-    // TODO: define a proper data structure for this. we should allow more than one table data loaded in memory
+    // TODO: move to Workspace struct
     pub(crate) table_data: Option<TableData>,
     pub(crate) selected_row: Option<usize>,
     pub(crate) selected_cell: Option<(usize, usize)>, // x, y

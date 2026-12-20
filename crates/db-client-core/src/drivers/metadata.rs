@@ -11,11 +11,36 @@ pub struct TableInfo {
     pub kind: TableKind,
 }
 
-// TODO: properly think about the data structure we use here.
 #[derive(Debug, Clone)]
 pub struct TableData {
-    pub columns: Vec<String>,
-    pub rows: Vec<Vec<Option<String>>>, // outer vec is rows and inner is the cells
+    pub columns: Vec<TableColumn>,
+    pub rows: Vec<TableRow>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TableColumn {
+    pub name: String,
+    pub data_type: Option<String>,
+    pub primary_key: bool,
+    pub foreign_keys: Vec<ForeignKey>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ForeignKey {
+    pub schema: Option<String>,
+    pub table: String,
+    pub column: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct TableRow {
+    pub cells: Vec<Cell>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Cell {
+    Null,
+    Text(String),
 }
 
 #[derive(Debug)]

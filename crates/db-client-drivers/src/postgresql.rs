@@ -2,7 +2,8 @@ use std::time::Duration;
 
 use crate::{CONNECT_TIMEOUT, DEFAULT_QUERY_LIMIT, error::DriverError};
 use db_client_core::{
-    CatalogNode, ConnectionPassword, ConnectionRecord, Driver, TableData, TableInfo,
+    CatalogNode, Cell, ConnectionPassword, ConnectionRecord, Driver, ForeignKey, TableColumn,
+    TableData, TableInfo, TableRow,
 };
 use tokio_postgres::{Config, NoTls, SimpleQueryMessage};
 
@@ -99,26 +100,93 @@ impl Driver for PostgresDriver {
             DEFAULT_QUERY_LIMIT
         );
 
-        let mut columns = vec![];
-        let mut rows = vec![];
-        // TODO: refactor to eventually get the data types
-        for message in self.client.simple_query(&query).await? {
-            match message {
-                SimpleQueryMessage::RowDescription(description) => {
-                    columns = description
-                        .iter()
-                        .map(|column| column.name().to_string())
-                        .collect();
-                }
-                SimpleQueryMessage::Row(row) => rows.push(
-                    (0..row.len())
-                        .map(|index| row.get(index).map(str::to_string))
-                        .collect(),
-                ),
-                SimpleQueryMessage::CommandComplete(_) => {}
-                _ => unreachable!(),
+        let columns_query = "
+            SELECT
+                a.attname,
+                format_type(a.atttypid, a.atttypmod),
+                EXISTS (
+                    SELECT 1
+                    FROM pg_catalog.pg_constraint con
+                    WHERE con.conrelid = c.oid
+                      AND con.contype = 'p'
+                      AND a.attnum = ANY (con.conkey)
+                )
+            FROM pg_catalog.pg_attribute a
+            JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = $1
+              AND c.relname = $2
+              AND a.attnum > 0
+              AND NOT a.attisdropped
+            ORDER BY a.attnum
+        ";
+
+        let mut columns: Vec<TableColumn> = self
+            .client
+            .query(columns_query, &[&schema, &table])
+            .await?
+            .into_iter()
+            .map(|row| TableColumn {
+                name: row.get(0),
+                data_type: Some(row.get(1)),
+                primary_key: row.get(2),
+                foreign_keys: Vec::new(),
+            })
+            .collect();
+
+        let foreign_keys_query = "
+            SELECT
+                src.attname,
+                tn.nspname,
+                tc.relname,
+                tgt.attname
+            FROM pg_catalog.pg_constraint con
+            JOIN pg_catalog.pg_class c ON c.oid = con.conrelid
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            JOIN LATERAL unnest(con.conkey, con.confkey)
+                WITH ORDINALITY AS pair(src_attnum, tgt_attnum, ord) ON true
+            JOIN pg_catalog.pg_attribute src
+                ON src.attrelid = con.conrelid AND src.attnum = pair.src_attnum
+            JOIN pg_catalog.pg_class tc ON tc.oid = con.confrelid
+            JOIN pg_catalog.pg_namespace tn ON tn.oid = tc.relnamespace
+            JOIN pg_catalog.pg_attribute tgt
+                ON tgt.attrelid = con.confrelid AND tgt.attnum = pair.tgt_attnum
+            WHERE con.contype = 'f'
+              AND n.nspname = $1
+              AND c.relname = $2
+            ORDER BY con.conname, pair.ord
+        ";
+
+        for row in self
+            .client
+            .query(foreign_keys_query, &[&schema, &table])
+            .await?
+        {
+            let column_name: String = row.get(0);
+            let foreign_key = ForeignKey {
+                schema: Some(row.get(1)),
+                table: row.get(2),
+                column: row.get(3),
+            };
+            if let Some(column) = columns.iter_mut().find(|column| column.name == column_name) {
+                column.foreign_keys.push(foreign_key);
             }
         }
+
+        let mut rows = Vec::new();
+        for message in self.client.simple_query(&query).await? {
+            let SimpleQueryMessage::Row(row) = message else {
+                continue;
+            };
+            let cells = (0..row.len())
+                .map(|index| match row.get(index) {
+                    Some(value) => Cell::Text(value.to_string()),
+                    None => Cell::Null,
+                })
+                .collect();
+            rows.push(TableRow { cells });
+        }
+
         Ok(TableData { columns, rows })
     }
 }

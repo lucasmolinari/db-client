@@ -4,6 +4,7 @@ pub(crate) mod message;
 pub(crate) mod modal;
 pub(crate) mod state;
 pub(crate) mod task;
+pub(crate) mod workspace;
 
 pub(crate) use connection_form::ConnectionForm;
 pub(crate) use loading::Loading;

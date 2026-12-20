@@ -59,7 +59,7 @@ impl App {
 
                 // refresh connection
                 if let Some(id) = id
-                    && self.state.connected_drivers.remove(&id).is_some()
+                    && self.state.workspace.remove_connection(id)
                 {
                     self.do_connect(ctx, id)?;
                 }
@@ -71,16 +71,14 @@ impl App {
             Command::Connected(id, result) => {
                 match result {
                     Ok((driver, catalog)) => {
-                        self.state.connected_drivers.insert(id, driver);
-                        self.state.catalogs.insert(id, catalog);
+                        self.state.workspace.add_connection(id, driver, catalog);
                     }
                     Err(err) => self.state.error = Some(err),
                 }
                 ctx.request_repaint();
             }
             Command::Disconnect(id) => {
-                self.state.connected_drivers.remove(&id);
-                self.state.catalogs.remove(&id);
+                self.state.workspace.remove_connection(id);
             }
             Command::TestConnection(connection_form) => {
                 self.state.message = None;
@@ -205,8 +203,9 @@ impl App {
         if self.state.loading.is(Task::Connect(id)) {
             return Ok(());
         }
-        if self.state.connected_drivers.contains_key(&id) {
-            self.state.connected_drivers.remove(&id);
+
+        if self.state.workspace.is_connected(&id) {
+            self.state.workspace.remove_connection(id);
         }
 
         let connection = match self.state.connections.get(id).cloned() {
@@ -217,17 +216,19 @@ impl App {
 
         self.spawn(ctx, Task::Connect(id), async move {
             let result = match connection.connection_type {
-                ConnectionType::PSQL => match PostgresDriver::connect(&connection, password).await {
-                    Ok(driver) => {
-                        let driver = ConnectedDriver::Postgres(Arc::new(driver));
-                        let catalog = driver
-                            .list_catalog()
-                            .await
-                            .map_err(|error| error.to_string());
-                        catalog.map(|catalog| (driver, catalog))
+                ConnectionType::PSQL => {
+                    match PostgresDriver::connect(&connection, password).await {
+                        Ok(driver) => {
+                            let driver = ConnectedDriver::Postgres(Arc::new(driver));
+                            let catalog = driver
+                                .list_catalog()
+                                .await
+                                .map_err(|error| error.to_string());
+                            catalog.map(|catalog| (driver, catalog))
+                        }
+                        Err(error) => Err(error.to_string()),
                     }
-                    Err(error) => Err(error.to_string()),
-                },
+                }
                 ConnectionType::Unknown => Err("Uknown connection type".to_string()),
             };
             Command::Connected(id, result)
@@ -269,7 +270,7 @@ impl App {
             return Ok(());
         }
 
-        let Some(connected_driver) = self.state.connected_drivers.get(&id).cloned() else {
+        let Some(connected_driver) = self.state.workspace.get_connection_driver(&id) else {
             self.state.error = Some("Connection is not open".to_string());
             return Ok(());
         };

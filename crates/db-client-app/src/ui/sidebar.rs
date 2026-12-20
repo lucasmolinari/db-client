@@ -78,10 +78,16 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                     for conn in state.connections.all() {
                         let indicator_color =
                             Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
-                        let is_connected = state.connected_drivers.contains_key(&conn.id);
+
+                        let mut is_connected = false;
+                        let mut catalog = &vec![];
+                        if let Some(c) = state.workspace.get_connection(&conn.id) {
+                            is_connected = true;
+                            catalog = &c.catalog;
+                        }
+
                         let connecting = state.loading.is(Task::Connect(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };
-                        let catalog = state.catalogs.get(&conn.id);
 
                         let mut collapsing =
                             egui::collapsing_header::CollapsingState::load_with_default_open(
@@ -185,7 +191,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                         );
 
                         let _ = collapsing.show_body_indented(&header.response, ui, |ui| {
-                            for node in catalog.into_iter().flat_map(|nodes| nodes.iter()) {
+                            for node in catalog {
                                 catalog_node(ui, commands, conn.id, node);
                             }
                         });

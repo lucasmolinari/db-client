@@ -53,7 +53,7 @@ impl TableDelegate for DatagridDelegate<'_> {
             .data
             .rows
             .get(cell.row_nr as usize)
-            .and_then(|row| row.get(cell.col_nr))
+            .and_then(|row| row.get(cell.col_nr - 1))
         else {
             return;
         };
@@ -61,16 +61,13 @@ impl TableDelegate for DatagridDelegate<'_> {
         egui::Frame::NONE
             .inner_margin(egui::Margin::symmetric(8, 0))
             .show(ui, |ui| {
-                if !ui.is_sizing_pass() {
-                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                }
-
                 let text = egui::RichText::new(value.as_deref().unwrap_or("NULL")).monospace();
-                ui.label(if value.is_none() {
+                let text = if value.is_none() {
                     text.color(self.roles.fg_muted)
                 } else {
                     text
-                });
+                };
+                ui.add(egui::Label::new(text).truncate());
             });
     }
 
@@ -104,6 +101,7 @@ pub(crate) fn show(
     data: &TableData,
     selected_row: &mut Option<usize>,
 ) {
+    ui.style_mut().interaction.selectable_labels = false;
     let roles = theme::roles(ui.ctx());
 
     *selected_row = match *selected_row {

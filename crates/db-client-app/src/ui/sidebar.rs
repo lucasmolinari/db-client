@@ -80,7 +80,6 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                             Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
                         let is_connected = state.connected_drivers.contains_key(&conn.id);
                         let connecting = state.loading.is(Task::Connect(conn.id));
-                        let loading_catalog = state.loading.is(Task::LoadCatalog(conn.id));
                         let connect_message = if is_connected { "Reconnect" } else { "Connect" };
                         let catalog = state.catalogs.get(&conn.id);
 
@@ -139,7 +138,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                                     );
                                     ui.painter().galley(text_pos, galley, roles.fg);
 
-                                    if connecting || loading_catalog {
+                                    if connecting {
                                         let spinner_rect = egui::Rect::from_center_size(
                                             egui::pos2(rect.right() - 16.0, rect.center().y),
                                             Vec2::splat(12.0),

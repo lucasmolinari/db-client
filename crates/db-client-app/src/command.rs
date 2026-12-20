@@ -17,12 +17,11 @@ pub(crate) enum Command {
     ViewConnection(i64),
     Connect(i64),
     Disconnect(i64),
-    Connected(i64, Result<ConnectedDriver, String>),
+    Connected(i64, Result<(ConnectedDriver, Vec<CatalogNode>), String>),
     LoadTable(i64, TableInfo),
     LoadedTable(i64, Result<TableData, String>),
     TestConnection(ConnectionForm),
     TestedConnection(Result<(), String>),
-    CatalogLoaded(i64, Result<Vec<CatalogNode>, String>),
     SetMessage(Option<Message>),
     TaskFinished(Task),
 }

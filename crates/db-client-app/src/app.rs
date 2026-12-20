@@ -70,9 +70,9 @@ impl App {
             Command::Connect(id) => self.do_connect(ctx, id)?,
             Command::Connected(id, result) => {
                 match result {
-                    Ok(driver) => {
+                    Ok((driver, catalog)) => {
                         self.state.connected_drivers.insert(id, driver);
-                        self.do_fetch_catalog(ctx, id)?;
+                        self.state.catalogs.insert(id, catalog);
                     }
                     Err(err) => self.state.error = Some(err),
                 }
@@ -96,14 +96,6 @@ impl App {
                 }
                 ctx.request_repaint();
             }
-
-            Command::CatalogLoaded(id, result) => match result {
-                Ok(catalog) => {
-                    self.state.catalogs.insert(id, catalog);
-                    ctx.request_repaint();
-                }
-                Err(err) => self.state.error = Some(err),
-            },
 
             Command::LoadTable(id, table) => self.do_fetch_table(ctx, id, table)?,
             Command::LoadedTable(_, result) => match result {
@@ -225,36 +217,20 @@ impl App {
 
         self.spawn(ctx, Task::Connect(id), async move {
             let result = match connection.connection_type {
-                ConnectionType::PSQL => PostgresDriver::connect(&connection, password)
-                    .await
-                    .map(|d| ConnectedDriver::Postgres(Arc::new(d)))
-                    .map_err(|e| e.to_string()),
+                ConnectionType::PSQL => match PostgresDriver::connect(&connection, password).await {
+                    Ok(driver) => {
+                        let driver = ConnectedDriver::Postgres(Arc::new(driver));
+                        let catalog = driver
+                            .list_catalog()
+                            .await
+                            .map_err(|error| error.to_string());
+                        catalog.map(|catalog| (driver, catalog))
+                    }
+                    Err(error) => Err(error.to_string()),
+                },
                 ConnectionType::Unknown => Err("Uknown connection type".to_string()),
             };
             Command::Connected(id, result)
-        });
-
-        Ok(())
-    }
-
-    fn do_fetch_catalog(&mut self, ctx: &egui::Context, id: i64) -> anyhow::Result<()> {
-        if self.state.loading.is(Task::LoadCatalog(id)) {
-            return Ok(());
-        }
-
-        let Some(connected_driver) = self.state.connected_drivers.get(&id).cloned() else {
-            self.state.error = Some("Connection is not open".to_string());
-            return Ok(());
-        };
-
-        self.state.catalogs.remove(&id);
-
-        self.spawn(ctx, Task::LoadCatalog(id), async move {
-            let result = connected_driver
-                .list_catalog()
-                .await
-                .map_err(|e| e.to_string());
-            Command::CatalogLoaded(id, result)
         });
 
         Ok(())

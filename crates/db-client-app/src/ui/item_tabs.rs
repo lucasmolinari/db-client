@@ -15,6 +15,11 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State) {
     }
 
     let roles = theme::roles(ui.ctx());
+    let color = state
+        .connections
+        .get(connection_id)
+        .map(|record| theme::connection_color(record.color.as_deref(), roles.fg_muted))
+        .unwrap_or(roles.fg_muted);
     let mut selected = None;
     let mut closing = None;
 
@@ -30,7 +35,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State) {
 
                 for tab in &connection.tabs {
                     let active = connection.active_tab.as_ref() == Some(&tab.id);
-                    let (response, close_response) = tab_ui(ui, tab, active);
+                    let (response, close_response) = tab_ui(ui, tab, active, color);
                     if close_response.clicked() {
                         closing = Some(tab.id.clone());
                     } else if response.clicked() {
@@ -49,7 +54,12 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State) {
     }
 }
 
-fn tab_ui(ui: &mut egui::Ui, tab: &Tab, active: bool) -> (egui::Response, egui::Response) {
+fn tab_ui(
+    ui: &mut egui::Ui,
+    tab: &Tab,
+    active: bool,
+    color: Color32,
+) -> (egui::Response, egui::Response) {
     let roles = theme::roles(ui.ctx());
     let font = egui::TextStyle::Monospace.resolve(ui.style());
     let text_color = if active { roles.fg } else { roles.fg_muted };
@@ -87,7 +97,7 @@ fn tab_ui(ui: &mut egui::Ui, tab: &Tab, active: bool) -> (egui::Response, egui::
 
     if active {
         let accent = egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), 2.0));
-        ui.painter().rect_filled(accent, radius, roles.selection);
+        ui.painter().rect_filled(accent, radius, color);
     }
 
     let text_pos = egui::pos2(rect.left() + 12.0, rect.center().y - galley.size().y * 0.5);

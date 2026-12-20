@@ -24,6 +24,11 @@ The DBMS family a connection targets, such as PostgreSQL. It selects the driver 
 _Avoid_: DBMS when referring to the type value of a connection
     _Docs_: [Decision 0006](docs/decisions/0006-connection-type.md)
 
+**Connection color**:
+The RGB color assigned to a saved connection to identify it in the sidebar and connection tab.
+_Avoid_: Label color
+    _Docs_: [Connections](docs/features/connections.md)
+
 **Session**:
 A physical DBMS session with its own transaction and session state. Each query editor owns a dedicated session.
 _Avoid_: Connection

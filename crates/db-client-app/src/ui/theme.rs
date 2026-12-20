@@ -4,8 +4,8 @@ const MOSAIC_RED: Color32 = Color32::from_rgb(0xE2, 0x3A, 0x2E);
 const SIGNAL_YELLOW: Color32 = Color32::from_rgb(0xF5, 0xC5, 0x18);
 const MOSAIC_BLUE: Color32 = Color32::from_rgb(0x24, 0x56, 0xE6);
 const SUCCESS_GREEN: Color32 = Color32::from_rgb(0x1E, 0x9E, 0x6A);
-const PAPER: Color32 = Color32::from_rgb(0xF4, 0xEF, 0xE4);
-const INK: Color32 = Color32::from_rgb(0x16, 0x16, 0x16);
+pub(crate) const PAPER: Color32 = Color32::from_rgb(0xF4, 0xEF, 0xE4);
+pub(crate) const INK: Color32 = Color32::from_rgb(0x16, 0x16, 0x16);
 const WARM_GRAY: Color32 = Color32::from_rgb(0x6B, 0x65, 0x5B);
 
 const LIGHT_PANEL: Color32 = Color32::from_rgb(0xEC, 0xE6, 0xD9);
@@ -18,6 +18,15 @@ const DARK_CARD: Color32 = Color32::from_rgb(0x25, 0x25, 0x25);
 const DARK_HOVER: Color32 = Color32::from_rgb(0x2E, 0x2E, 0x2E);
 const DARK_BORDER: Color32 = Color32::from_rgb(0x33, 0x31, 0x2E);
 const DARK_MUTED: Color32 = Color32::from_rgb(0x9D, 0x96, 0x8B);
+
+pub(crate) fn default_connection_color() -> db_client_core::Color {
+    db_client_core::Color::from_rgb(MOSAIC_BLUE.r(), MOSAIC_BLUE.g(), MOSAIC_BLUE.b())
+}
+
+pub(crate) fn connection_color(hex: Option<&str>, fallback: Color32) -> Color32 {
+    hex.and_then(|value| Color32::from_hex(value.trim()).ok())
+        .unwrap_or(fallback)
+}
 
 pub(crate) struct ThemeRoles {
     pub(crate) bg: Color32,

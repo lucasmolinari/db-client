@@ -4,7 +4,7 @@ use eframe::egui::{
     TextStyle,
 };
 
-use super::theme;
+use super::{color_picker, theme};
 use crate::{
     command::{Command, Commands},
     domain::{ConnectionForm, Loading, Message, Task},
@@ -45,7 +45,6 @@ pub(crate) fn show(
         });
 
         ui.add_space(12.0);
-
         let col_width = (ui.available_width() - 12.0) * 0.5;
         let input_margin = egui::Margin::symmetric(8, 6);
         Grid::new("connection_form_grid")
@@ -60,13 +59,8 @@ pub(crate) fn show(
                             .font(TextStyle::Monospace),
                     );
                 });
-                form_field(ui, col_width, "Database", roles.fg_muted, |ui| {
-                    ui.add(
-                        TextEdit::singleline(&mut form.database)
-                            .desired_width(col_width)
-                            .margin(input_margin)
-                            .font(TextStyle::Monospace),
-                    );
+                form_field(ui, col_width, "Color", roles.fg_muted, |ui| {
+                    color_picker::show(ui, form, &roles);
                 });
                 ui.end_row();
 
@@ -88,6 +82,14 @@ pub(crate) fn show(
                 });
                 ui.end_row();
 
+                form_field(ui, col_width, "Database", roles.fg_muted, |ui| {
+                    ui.add(
+                        TextEdit::singleline(&mut form.database)
+                            .desired_width(col_width)
+                            .margin(input_margin)
+                            .font(TextStyle::Monospace),
+                    );
+                });
                 form_field(ui, col_width, "Username", roles.fg_muted, |ui| {
                     ui.add(
                         TextEdit::singleline(&mut form.username)
@@ -96,17 +98,19 @@ pub(crate) fn show(
                             .font(TextStyle::Monospace),
                     );
                 });
-                form_field(ui, col_width, "Password", roles.fg_muted, |ui| {
-                    ui.add(
-                        TextEdit::singleline(&mut form.password)
-                            .password(true)
-                            .desired_width(col_width)
-                            .margin(input_margin)
-                            .font(TextStyle::Monospace),
-                    );
-                });
                 ui.end_row();
             });
+
+        ui.add_space(10.0);
+        form_field(ui, ui.available_width(), "Password", roles.fg_muted, |ui| {
+            ui.add(
+                TextEdit::singleline(&mut form.password)
+                    .password(true)
+                    .desired_width(ui.available_width())
+                    .margin(input_margin)
+                    .font(TextStyle::Monospace),
+            );
+        });
 
         if let Some(msg) = message {
             ui.add_space(12.0);

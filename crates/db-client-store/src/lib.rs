@@ -64,7 +64,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
             Ok(ConnectionRecord {
                 id: row.get(0)?,
                 name: row.get(1)?,
-                color: row.get(2)?,
+                color: color_from_column(row.get(2)?),
                 host: row.get(3)?,
                 port: row.get(4)?,
                 database: row.get(5)?,
@@ -94,7 +94,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 connection.port,
                 connection.database,
                 connection.username,
-                connection.color,
+                connection.color.unwrap_or_default(),
                 connection.connection_type.to_string(),
             ],
         )?;
@@ -124,7 +124,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                 connection.port,
                 connection.database,
                 connection.username,
-                connection.color,
+                connection.color.unwrap_or_default(),
                 connection.connection_type.to_string(),
                 connection.id,
             ],
@@ -165,7 +165,7 @@ impl ConnectionRepository for SQLiteConnectionRepository {
                     Ok(ConnectionRecord {
                         id: row.get(0)?,
                         name: row.get(1)?,
-                        color: row.get(2)?,
+                        color: color_from_column(row.get(2)?),
                         host: row.get(3)?,
                         port: row.get(4)?,
                         database: row.get(5)?,
@@ -193,6 +193,11 @@ fn connection_type_from_column(value: String) -> ConnectionType {
     ConnectionType::from_str(&value).unwrap_or(ConnectionType::Unknown)
 }
 
+fn color_from_column(value: String) -> Option<String> {
+    let value = value.trim();
+    (!value.is_empty()).then(|| value.to_uppercase())
+}
+
 #[cfg(test)]
 mod tests {
     use super::SQLiteConnectionRepository;
@@ -204,7 +209,7 @@ mod tests {
         ConnectionRecord {
             id: 0,
             name: name.to_string(),
-            color: "#8a6a4a".to_string(),
+            color: Some("#8A6A4A".to_string()),
             host: "localhost".to_string(),
             port: 5432,
             database: "app".to_string(),
@@ -237,8 +242,21 @@ mod tests {
         assert_eq!(stored.port, 5432);
         assert_eq!(stored.database, "app");
         assert_eq!(stored.username, "dev");
-        assert_eq!(stored.color, "#8a6a4a");
+        assert_eq!(stored.color, Some("#8A6A4A".to_string()));
         assert_eq!(stored.connection_type, ConnectionType::PSQL);
+    }
+
+    #[test]
+    fn missing_color_is_read_as_none() {
+        let mut repository = SQLiteConnectionRepository::in_memory().unwrap();
+        let mut connection = record("uncolored");
+        connection.color = None;
+
+        let id = repository
+            .insert(connection, ConnectionPassword::none())
+            .unwrap();
+
+        assert_eq!(repository.get(id).unwrap().color, None);
     }
 
     #[test]

@@ -51,7 +51,7 @@ fn tab(
     active: bool,
 ) -> (egui::Response, egui::Response) {
     let roles = theme::roles(ui.ctx());
-    let color = Color32::from_hex(&record.color).unwrap_or(roles.fg_muted);
+    let color = theme::connection_color(record.color.as_deref(), roles.fg_muted);
     let font = egui::TextStyle::Monospace.resolve(ui.style());
     let text_color = if active { roles.fg } else { roles.fg_muted };
     let galley = ui

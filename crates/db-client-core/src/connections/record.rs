@@ -30,7 +30,7 @@ impl std::str::FromStr for ConnectionType {
 pub struct ConnectionRecord {
     pub id: i64,
     pub name: String,
-    pub color: String,
+    pub color: Option<String>,
     pub host: String,
     pub port: u16,
     pub database: String,

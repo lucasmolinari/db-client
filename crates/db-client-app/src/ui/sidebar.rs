@@ -86,7 +86,7 @@ pub(crate) fn show(ui: &mut egui::Ui, state: &mut State, commands: &Commands) {
                 .show(ui, |ui| {
                     for conn in state.connections.all() {
                         let indicator_color =
-                            Color32::from_hex(&conn.color).unwrap_or(roles.fg_muted);
+                            theme::connection_color(conn.color.as_deref(), roles.fg_muted);
 
                         let connection = state.workspace.get_connection(&conn.id);
                         let is_connected = connection.is_some();
